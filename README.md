@@ -48,7 +48,7 @@ Outras chaves: `quantitativos` (lista de fatores tratados por regressão), `cont
 
 ## Validação
 
-`python -m pytest validacao -q` — 61 testes, três níveis de referência:
+`python -m pytest validacao -q` — 69 testes, quatro níveis de referência:
 
 1. **Resultados publicados**: ANOVA e Tukey do conjunto `PlantGrowth` idênticos à saída do R (`aov`, `TukeyHSD`);
    valores críticos de Tukey e Dunnett iguais às tabelas impressas; F, p, erro-padrão e partição das letras iguais aos
@@ -58,12 +58,24 @@ Outras chaves: `quantitativos` (lista de fatores tratados por regressão), `cont
 2. **Implementações independentes**: fórmulas clássicas de livro (DBC, DQL, fatorial, parcela subdividida, faixas,
    fatorial + adicional, ANCOVA em DIC e DBC com EPD de Tukey-Kramer), polinômios ortogonais, `scipy.stats.tukey_hsd` e `scipy.stats.dunnett`, GLM contra
    maximização direta da verossimilhança, não aditividade contra regressão.
-3. **Propriedades e recuperação de parâmetros**: Scott-Knott, letras, dose ótima, ED50, linear-platô, tabela de repetições,
+3. **Gabarito do R** (`validacao/oraculo_R/`): o script `gerar_referencias.R` roda os exemplos no R 4.5 e grava
+   `referencias_R.json`; o teste exige o mesmo número do agrostat em cada item:
+   - fatorial em DBC: ANOVA (`aov`), Tukey de cada fator dentro do outro (`emmeans`), CV igual ao do `ExpDes.pt`;
+   - Dunnett: estimativas, IC e p do `multcomp::glht` (valor crítico exato);
+   - ANCOVA: SQ tipo II (`car::Anova`), coeficiente e EP da covariável, paralelismo, médias ajustadas e Tukey-Kramer
+     (`emmeans`);
+   - regressão na ANOVA: decomposição sequencial, coeficientes, máxima eficiência técnica e econômica com IC
+     (`car::deltaMethod`);
+   - GLM binomial: desvio, dispersão, razão de verossimilhança, probabilidades com IC e razões de chances (`emmeans`);
+   - Scott-Knott: grupos iguais aos do `ScottKnott` e do `ExpDes.pt`;
+   - log-logístico 4p: parâmetros, EP e ED10/50/90 com IC do `drc` (EP pela Hessiana observada, como o drc);
+   - linear-platô: parâmetros e EP do `nls`.
+
+   As tolerâncias seguem a precisão do próprio R (o `glm` para em 1e-8; o `qtukey` itera até ~1e-8; o `optim` do drc
+   para antes do agrostat), com a justificativa escrita em cada teste.
+4. **Propriedades e recuperação de parâmetros**: Scott-Knott, letras, dose ótima, ED50, linear-platô, tabela de repetições,
    calibração do envelope (≈ 5% de pontos fora sob o modelo correto) e poder contra assimetria, lineup, half-normal com
    super e subdispersão, e o conteúdo dos relatórios dos exemplos.
-
-`validacao/oraculo_R/gerar_referencias.R` roda os mesmos exemplos no R (`emmeans`, `multcomp`, `car`, `drc`, `ExpDes.pt`,
-`ScottKnott`) e grava `referencias_R.json`, usado como gabarito adicional.
 
 ## O que não faz (use o script R gerado em `agrostat.script_r`)
 
