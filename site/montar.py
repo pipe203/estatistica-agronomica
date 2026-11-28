@@ -1,4 +1,4 @@
-"""Embute as figuras no HTML (data URI) para gerar um único arquivo autocontido.
+"""Confere o preenchimento do modelo e embute as imagens (data URI) num único arquivo autocontido.
 
 Uso: python3 ~/agrostat/site/montar.py pagina.html saida/index.html
 Cada <img src="caminho.png|jpg|svg"> relativo ao HTML de entrada vira data URI. Imagens ausentes interrompem com erro.
@@ -14,6 +14,11 @@ import sys
 def montar(entrada: str, saida: str) -> None:
     base = os.path.dirname(os.path.abspath(entrada))
     html = open(entrada, encoding="utf-8").read()
+    if re.search(r'"_exemplo"\s*:\s*true', html):
+        raise SystemExit("O JSON de dados ainda é o de exemplo: troque pelos dados da análise e apague \"_exemplo\".")
+    restantes = re.findall(r"\{\{[^}]*\}\}", html)
+    if restantes:
+        raise SystemExit(f"{len(restantes)} campo(s) do modelo sem preencher, ex.: {restantes[0]}")
 
     def troca(m):
         src = m.group(2)

@@ -50,7 +50,7 @@ Outras chaves: `quantitativos` (lista de fatores tratados por regressão), `cont
 
 ## Ecossistema
 
-Guia de uso das skills, do motor e do site: [`docs/COMO_USAR.md`](docs/COMO_USAR.md). Material de consulta da skill: `docs/skill/`. Modelo do site-relatório: `site/`.
+Guia de uso das skills, do motor e do site: [`docs/COMO_USAR.md`](docs/COMO_USAR.md). Material de consulta da skill: `docs/skill/`. Modelo editorial do site-relatório (capa com gráfico, leitura em camadas, gráficos SVG nativos com modo escuro, PDF): `site/`.
 
 ## Validação
 
