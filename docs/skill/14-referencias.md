@@ -16,5 +16,6 @@
 - Zimmerman, D. W. (2004). A note on preliminary tests of equality of variances. *British Journal of Mathematical and Statistical Psychology* 57: 173–181.
 - Ho, J. et al. (2019). Moving beyond P values: data analysis with estimation graphics. *Nature Methods* 16: 565–566.
 - Milliken, G. A.; Johnson, D. E. (2002). *Analysis of Messy Data, Vol. III: Analysis of Covariance*. Chapman & Hall/CRC.
+- Warton & Hui (2011), "The arcsine is asinine" (Ecology); Jamieson et al. (1991) para nRMSE.
 - Fieller, E. C. (1954). Some problems in interval estimation. *JRSS B* 16: 175–185 (IC da razão de médias).
 - Dilba, G.; Bretz, F.; Guiard, V. (2006). Simultaneous confidence sets and confidence intervals for multiple ratios. *Journal of Statistical Planning and Inference* 136: 2640–2658.
