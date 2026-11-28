@@ -1,0 +1,15 @@
+{
+  "dados": "fatorial_dbc.csv",
+  "delineamento": "fatorial",
+  "resposta": "ms_parte_aerea",
+  "fatores": [
+    "formulacao",
+    "regime"
+  ],
+  "bloco": "bloco",
+  "comparacao": "tukey",
+  "unidade": "g planta⁻¹",
+  "rotulo": "Massa seca da parte aérea (g planta⁻¹)",
+  "unidade_experimental": "um vaso de 5 L com duas plantas",
+  "perfil": "tcc"
+}
