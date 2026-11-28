@@ -16,6 +16,7 @@ Depende só de `numpy`, `scipy`, `pandas` e `matplotlib`, então roda em qualque
 | Diagnóstico (gráfico primeiro) | QQ-plot com envelope simulado de Atkinson (999 simulações) e limite de pontos fora compatível com o acaso; resíduos vs. ajustados com ρ de Spearman para funil; lineup de 20 painéis (o real escondido entre simulados); half-normal com envelope para GLM, separando super e subdispersão. Shapiro-Wilk, Levene e não aditividade de Tukey como complemento, conforme o perfil de destino; Bartlett fora do relatório (sensível a não normalidade) |
 | Precisão | EPD (erro-padrão da diferença) na nota das tabelas; gráfico de estimação (dados em cima, diferença para a testemunha com IC e curva de compatibilidade embaixo) |
 | Incremento | Com `controle`: variação percentual de cada nível em relação ao controle (controle = 0%), com IC simultâneo de Fieller para a razão de médias (crítico de Dunnett: exclui 0% exatamente quando o Dunnett é significativo); um painel por nível do outro fator quando a interação é significativa |
+| Parcelas perdidas | DIC e DBC com plantas mortas ou células vazias: SQ tipo II, médias ajustadas para blocos (como o emmeans), Tukey-Kramer, Dunnett exato com correlações desiguais (t multivariada, como o multcomp), incremento com Fieller; tratamento sem nenhuma planta sai com alerta. Ativado automaticamente quando há perdas |
 | Planejamento | Repetições necessárias pelo CV (t não central exato), diferença mínima detectável |
 | Saída | `relatorio.md` (resumo em frases com efeito + IC + p, tabelas, texto de métodos), `resultados.json`, figuras 300 dpi (pontos + média + IC95%, vírgula decimal, paleta para daltônicos), `analise_r.R` para conferência |
 
@@ -53,7 +54,7 @@ Guia de uso das skills, do motor e do site: [`docs/COMO_USAR.md`](docs/COMO_USAR
 
 ## Validação
 
-`python -m pytest validacao -q` — 73 testes, quatro níveis de referência:
+`python -m pytest validacao -q` — 83 testes, quatro níveis de referência:
 
 1. **Resultados publicados**: ANOVA e Tukey do conjunto `PlantGrowth` idênticos à saída do R (`aov`, `TukeyHSD`);
    valores críticos de Tukey e Dunnett iguais às tabelas impressas; F, p, erro-padrão e partição das letras iguais aos
@@ -84,7 +85,7 @@ Guia de uso das skills, do motor e do site: [`docs/COMO_USAR.md`](docs/COMO_USAR
 
 ## O que não faz (use o script R gerado em `agrostat.script_r`)
 
-Dados desbalanceados ou com parcela perdida, modelos mistos (efeito aleatório), GLMM, medidas repetidas no tempo com
+Parcela perdida em fatorial, subdividida, faixas e DQL, modelos mistos (efeito aleatório), GLMM, medidas repetidas no tempo com
 estrutura de correlação, análise conjunta de vários ambientes, modelos espaciais, regressão beta e ordinal.
 O motor recusa dados desbalanceados e subamostras tratadas como repetição em vez de produzir um resultado errado.
 

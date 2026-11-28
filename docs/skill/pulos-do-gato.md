@@ -17,6 +17,7 @@
 | ANCOVA com covariável pré-tratamento | Reduz o QM do erro (69% no exemplo) | Milliken & Johnson (2002) | motor + docs §4.12 | 1.1.0 |
 | EP do log-logístico pela Hessiana observada | Igual ao drc, que revisores usam | Ritz et al. (2015), drc | motor | 1.1.1 |
 | Gráfico de incremento (controle = 0%) com IC de Fieller | Comunica ganho relativo sem esconder a incerteza | orientador do TCC; Fieller (1954); Dilba et al. (2006) | motor + docs §9.5 | 1.2.0 |
+| Parcelas perdidas em DIC e DBC (médias ajustadas, Tukey-Kramer, Dunnett exato com correlações desiguais, incremento com Fieller) | Planta morta é a regra; antes o motor recusava | Yates (1933); Gomez & Gomez (1984, cap. 7); Hothorn et al. (2008), multcomp | motor | 1.3.0 |
 | Erro combinado de Satterthwaite na subdividida | Comparações de A dentro de B com o erro certo | Gomez & Gomez (1984); DSFAIR | motor | 1.0.0 |
 | Dose de máxima eficiência técnica e econômica com IC (método delta) | Recomendação com incerteza | car::deltaMethod | motor | 1.0.0 |
 | Armadilhas da planilha (número que virou data; bloco dentro do fator; códigos concatenados; ordem de coleta; vaso fora da curva) | A limpeza automática não pega | ensaios de canola 2026 | skill §1.1 | — |
@@ -27,7 +28,7 @@
 
 | Pulo do gato | Por que importa | Fonte de partida | Destino |
 |---|---|---|---|
-| Parcela perdida e desbalanceamento (médias ajustadas, Dunnett com correlações desiguais) | Planta morta é a regra; hoje o motor recusa | Searle et al. (1980); emmeans; multcomp | motor 1.3 |
+| Parcela perdida em fatorial, subdividida e DQL (SQ tipo III, médias ajustadas por célula) | DIC e DBC já resolvidos na 1.3.0 | Searle et al. (1980); emmeans | motor 1.4 |
 | Faltante × zero (planta sem síliqua) e modelos de duas partes (hurdle, Tweedie) | Vazio que é zero muda a análise | Mullahy (1986); glmmTMB | motor |
 | Incremento em escala log (razão de médias geométricas) no relatório | Produção sob estresse é assimétrica | — | motor |
 | Diferença mínima detectável e acurácia seletiva | Diz se o ensaio tinha como detectar o efeito | Resende & Duarte (2007) | motor + docs §5 |
