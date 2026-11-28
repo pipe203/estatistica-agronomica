@@ -341,7 +341,7 @@ def grafico_medias_ajustadas(ma, dados, fator: str, resposta: str, rotulo_y: str
 
 
 def grafico_incremento(paineis: dict, controle: str, rotulo_y: str = "", arquivo: Optional[str] = None,
-                       alfa: float = 0.05):
+                       alfa: float = 0.05, nota: Optional[str] = None):
     """Incremento em relação ao controle (controle = 0%), um painel por contexto, com IC de Fieller.
 
     paineis: {título do painel: list[Incremento]}. Barras cheias = IC exclui 0% (difere do controle); barras claras
@@ -382,7 +382,8 @@ def grafico_incremento(paineis: dict, controle: str, rotulo_y: str = "", arquivo
     eixos[0][0].set_ylabel(f"Variação em relação a {controle} (%)" + (f"\n{rotulo_y}" if rotulo_y else ""))
     eixos[0][0].annotate(f"{controle} = 0%", xy=(0, 0), xycoords=("axes fraction", "data"), xytext=(2, 3),
                          textcoords="offset points", fontsize=7.5, color=CINZA)
-    fig.text(0.5, -0.02, f"Barras: IC{int(100 * (1 - alfa))}% simultâneo (Fieller com crítico de Dunnett). "
-             "Barras claras: IC cruza 0%, não distinguível do controle.", ha="center", fontsize=7.5, color=CINZA)
+    nota = nota or (f"Barras: IC{int(100 * (1 - alfa))}% simultâneo (Fieller com crítico de Dunnett). "
+                    "Barras claras: IC cruza 0%, não distinguível do controle.")
+    fig.text(0.5, -0.02, nota, ha="center", fontsize=7.5, color=CINZA)
     fig.tight_layout()
     return _salvar(fig, arquivo)
