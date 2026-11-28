@@ -1,6 +1,6 @@
 {
-  "gerado_em": "2026-11-28 12:50:30 -0300",
-  "commit_exemplos": "73d35b065e5cbd82fd784ef3eae6b755d5b1dfed",
+  "gerado_em": "2026-11-28 16:31:23 -0300",
+  "commit_exemplos": "b6c0244549024fe44a51196105cc4714e339dbae",
   "versoes": {
     "jsonlite": "2.0.0",
     "emmeans": "1.11.2",
@@ -999,5 +999,131 @@
     "gl": 25,
     "rmse": 0.113947749721821
   },
-  "sessao": ["R version 4.5.1 (2025-06-13 ucrt)", "Platform: x86_64-w64-mingw32/x64", "Running under: Windows 11 x64 (build 26100)", "", "Matrix products: default", "  LAPACK version 3.12.1", "", "locale:", "[1] LC_COLLATE=Portuguese_Brazil.utf8  LC_CTYPE=Portuguese_Brazil.utf8    LC_MONETARY=Portuguese_Brazil.utf8 LC_NUMERIC=C                       LC_TIME=Portuguese_Brazil.utf8    ", "", "time zone: America/Sao_Paulo", "tzcode source: internal", "", "attached base packages:", "[1] stats     graphics  grDevices utils     datasets  methods   base     ", "", "other attached packages:", " [1] ExpDes.pt_1.2.2 drc_4.0-0       car_3.1-3       carData_3.0-5   multcomp_1.4-28 TH.data_1.1-3   MASS_7.3-65     survival_3.8-3  mvtnorm_1.3-3   emmeans_1.11.2  jsonlite_2.0.0 ", "", "loaded via a namespace (and not attached):", " [1] gtable_0.3.6         ggplot2_4.0.0        ScottKnott_1.3-3     lattice_0.22-7       quadprog_1.5-8       vctrs_0.6.5          tools_4.5.1          generics_0.1.4       curl_6.4.0           parallel_4.5.1       sandwich_3.1-1      ", "[12] tibble_3.3.0         xts_0.14.1           pkgconfig_2.0.3      Matrix_1.7-3         RColorBrewer_1.1-3   S7_0.2.0             lifecycle_1.0.4      compiler_4.5.1       farver_2.1.2         microbenchmark_1.5.0 codetools_0.2-20    ", "[23] Formula_1.2-5        pillar_1.11.0        tidyr_1.3.1          boot_1.3-31          abind_1.4-8          nlme_3.1-168         fracdiff_1.5-3       Deriv_4.2.0          gtools_3.9.5         tidyselect_1.2.1     stargazer_5.2.3     ", "[34] dplyr_1.1.4          purrr_1.1.0          tseries_0.10-58      splines_4.5.1        cowplot_1.2.0        grid_4.5.1           colorspace_2.1-2     cli_3.6.5            magrittr_2.0.3       broom_1.0.8          scales_1.4.0        ", "[45] backports_1.5.0      plotrix_3.8-14       forecast_8.24.0      estimability_1.5.1   modelr_0.1.11        TTR_0.24.4           quantmod_0.4.28      nnet_7.3-20          timeDate_4051.111    zoo_1.8-14           urca_1.3-4          ", "[56] lmtest_0.9-40        doBy_4.7.1           rlang_1.1.6          Rcpp_1.1.0           xtable_1.8-4         glue_1.8.0           rstudioapi_0.17.1    R6_2.6.1            "]
+  "perdida_dbc": {
+    "anova_tipo2": [
+      {
+        "fonte": "bloco",
+        "gl": 4,
+        "sq": 0.774011914893616,
+        "f": 0.452618773238722,
+        "p": 0.768650038484261
+      },
+      {
+        "fonte": "tratamento",
+        "gl": 3,
+        "sq": 8.52722358156027,
+        "f": 6.64861681902937,
+        "p": 0.0116353068122652
+      },
+      {
+        "fonte": "Residuals",
+        "gl": 9,
+        "sq": 3.84766808510638
+      }
+    ],
+    "medias_ajustadas": [
+      {
+        "tratamento": "Testemunha",
+        "emmean": 10.1177872340426,
+        "SE": 0.338543039758797,
+        "df": 9,
+        "li": 9.35194967173671,
+        "ls": 10.8836247963484
+      },
+      {
+        "tratamento": "Produto A",
+        "emmean": 11.128,
+        "SE": 0.292410217373789,
+        "df": 9,
+        "li": 10.4665221322925,
+        "ls": 11.7894778677075
+      },
+      {
+        "tratamento": "Produto B",
+        "emmean": 10.9642765957447,
+        "SE": 0.343543946295179,
+        "df": 9,
+        "li": 10.1871261968971,
+        "ls": 11.7414269945923
+      },
+      {
+        "tratamento": "Produto C",
+        "emmean": 12.2642765957447,
+        "SE": 0.343543946295179,
+        "df": 9,
+        "li": 11.4871261968971,
+        "ls": 13.0414269945923
+      }
+    ],
+    "tukey": [
+      {
+        "contrast": "Testemunha - Produto A",
+        "estimate": -1.01021276595745,
+        "SE": 0.447342290638514,
+        "df": 9,
+        "li": -2.40672536799307,
+        "ls": 0.386299836078178,
+        "t.ratio": -2.25825455607052,
+        "p": 0.179475726707506
+      },
+      {
+        "contrast": "Testemunha - Produto B",
+        "estimate": -0.846489361702126,
+        "SE": 0.489806846053958,
+        "df": 9,
+        "li": -2.37556775959144,
+        "ls": 0.682589036187189,
+        "t.ratio": -1.72821055589916,
+        "p": 0.364505896769636
+      },
+      {
+        "contrast": "Testemunha - Produto C",
+        "estimate": -2.14648936170213,
+        "SE": 0.489806846053958,
+        "df": 9,
+        "li": -3.67556775959144,
+        "ls": -0.617410963812811,
+        "t.ratio": -4.38231800758796,
+        "p": 0.00785304533047937
+      },
+      {
+        "contrast": "Produto A - Produto B",
+        "estimate": 0.163723404255319,
+        "SE": 0.451138757214065,
+        "df": 9,
+        "li": -1.24464100237583,
+        "ls": 1.57208781088647,
+        "t.ratio": 0.362911413921444,
+        "p": 0.982613475849142
+      },
+      {
+        "contrast": "Produto A - Produto C",
+        "estimate": -1.13627659574468,
+        "SE": 0.451138757214065,
+        "df": 9,
+        "li": -2.54464100237583,
+        "ls": 0.272087810886471,
+        "t.ratio": -2.51868538797592,
+        "p": 0.123137229136415
+      },
+      {
+        "contrast": "Produto B - Produto C",
+        "estimate": -1.3,
+        "SE": 0.462341149003056,
+        "df": 9,
+        "li": -2.74333601927242,
+        "ls": 0.143336019272416,
+        "t.ratio": -2.81177654812509,
+        "p": 0.0796780784374213
+      }
+    ],
+    "dunnett": {
+      "contraste": ["Produto A - Testemunha", "Produto B - Testemunha", "Produto C - Testemunha"],
+      "estimativa": [1.01021276595745, 0.846489361702126, 2.14648936170213],
+      "p": [0.116010045144398, 0.255077743383581, 0.00451703264277947],
+      "li": [-0.241297967379709, -0.523822674353273, 0.776177325646728],
+      "ls": [2.2617234992946, 2.21680139775752, 3.51680139775753]
+    }
+  },
+  "sessao": ["R version 4.5.1 (2025-06-13 ucrt)", "Platform: x86_64-w64-mingw32/x64", "Running under: Windows 11 x64 (build 26100)", "", "Matrix products: default", "  LAPACK version 3.12.1", "", "locale:", "[1] LC_COLLATE=Portuguese_Brazil.utf8  LC_CTYPE=Portuguese_Brazil.utf8    LC_MONETARY=Portuguese_Brazil.utf8 LC_NUMERIC=C                       LC_TIME=Portuguese_Brazil.utf8    ", "", "time zone: America/Sao_Paulo", "tzcode source: internal", "", "attached base packages:", "[1] stats     graphics  grDevices utils     datasets  methods   base     ", "", "other attached packages:", " [1] drc_4.0-0       car_3.1-3       carData_3.0-5   multcomp_1.4-28 TH.data_1.1-3   MASS_7.3-65     survival_3.8-3  mvtnorm_1.3-3   emmeans_1.11.2  jsonlite_2.0.0 ", "", "loaded via a namespace (and not attached):", " [1] gtable_0.3.6         ggplot2_4.0.0        ScottKnott_1.3-3     lattice_0.22-7       quadprog_1.5-8       vctrs_0.6.5          tools_4.5.1          generics_0.1.4       curl_6.4.0           parallel_4.5.1       sandwich_3.1-1      ", "[12] tibble_3.3.0         xts_0.14.1           pkgconfig_2.0.3      Matrix_1.7-3         RColorBrewer_1.1-3   S7_0.2.0             lifecycle_1.0.4      compiler_4.5.1       farver_2.1.2         microbenchmark_1.5.0 codetools_0.2-20    ", "[23] Formula_1.2-5        pillar_1.11.0        tidyr_1.3.1          boot_1.3-31          abind_1.4-8          nlme_3.1-168         fracdiff_1.5-3       Deriv_4.2.0          gtools_3.9.5         tidyselect_1.2.1     ExpDes.pt_1.2.2     ", "[34] dplyr_1.1.4          stargazer_5.2.3      purrr_1.1.0          tseries_0.10-58      splines_4.5.1        cowplot_1.2.0        grid_4.5.1           colorspace_2.1-2     cli_3.6.5            magrittr_2.0.3       broom_1.0.8         ", "[45] scales_1.4.0         backports_1.5.0      plotrix_3.8-14       forecast_8.24.0      estimability_1.5.1   modelr_0.1.11        TTR_0.24.4           quantmod_0.4.28      nnet_7.3-20          timeDate_4051.111    zoo_1.8-14          ", "[56] urca_1.3-4           lmtest_0.9-40        doBy_4.7.1           rlang_1.1.6          Rcpp_1.1.0           xtable_1.8-4         glue_1.8.0           rstudioapi_0.17.1    R6_2.6.1            "]
 }
