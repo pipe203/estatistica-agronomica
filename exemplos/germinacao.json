@@ -1,0 +1,10 @@
+{
+  "dados": "germinacao.csv",
+  "delineamento": "glm",
+  "familia": "binomial",
+  "tratamento": "substrato",
+  "bloco": "bloco",
+  "sucessos": "germinadas",
+  "total": "semeadas",
+  "rotulo": "Germinação"
+}

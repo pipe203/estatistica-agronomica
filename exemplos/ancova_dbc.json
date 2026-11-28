@@ -1,0 +1,11 @@
+{
+  "dados": "ancova_dbc.csv",
+  "delineamento": "dbc",
+  "resposta": "ms_g",
+  "tratamento": "formulacao",
+  "bloco": "bloco",
+  "covariavel": "altura_inicial_cm",
+  "unidade": "g planta⁻¹",
+  "rotulo": "Massa seca da parte aérea (g planta⁻¹)",
+  "perfil": "tcc"
+}

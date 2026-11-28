@@ -1,0 +1,16 @@
+{
+  "dados": "doses_dbc.csv",
+  "delineamento": "dbc",
+  "resposta": "ms_g",
+  "tratamento": "dose_mL_L",
+  "bloco": "bloco",
+  "quantitativos": [
+    "dose_mL_L"
+  ],
+  "unidade": "g planta⁻¹",
+  "rotulo": "Massa seca (g planta⁻¹)",
+  "precos": {
+    "insumo": 0.8,
+    "produto": 2.5
+  }
+}

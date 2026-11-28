@@ -1,0 +1,11 @@
+{
+  "dados": "dunnett_dbc.csv",
+  "delineamento": "dbc",
+  "resposta": "ms_g",
+  "tratamento": "tratamento",
+  "bloco": "bloco",
+  "controle": "Testemunha",
+  "limiar_relevancia": 1.0,
+  "unidade": "g planta⁻¹",
+  "rotulo": "Massa seca (g planta⁻¹)"
+}
