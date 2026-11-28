@@ -47,6 +47,10 @@ Outras chaves: `quantitativos` (lista de fatores tratados por regressão), `cont
 (`tcc`, `pab`, `asa-cssa-sssa`, `jas`, `embrapa`, `divulgacao`), `familia`/`sucessos`/`total`/`contagem`/`exposicao` (GLM),
 `dose`/`ed` (curvas), `covariavel` (ANCOVA em DIC/DBC), `sep`/`decimal` (CSV), `planilha` (Excel).
 
+## Ecossistema
+
+Guia de uso das skills, do motor e do site: [`docs/COMO_USAR.md`](docs/COMO_USAR.md). Material de consulta da skill: `docs/skill/`. Modelo do site-relatório: `site/`.
+
 ## Validação
 
 `python -m pytest validacao -q` — 73 testes, quatro níveis de referência:
