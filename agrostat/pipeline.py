@@ -19,6 +19,7 @@ from . import graficos as gr
 from . import regressao as rg
 from . import relatorio as rl
 from .diagnostico import diagnosticar
+from .ancova import ancova, medias_ajustadas
 from .glm import glm_tratamentos
 from .nucleo import casas_sugeridas, fmt, fmt_p, ordem_niveis, p_txt, tabela_markdown
 from .script_r import gerar_script_r
@@ -97,6 +98,8 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
     dl = cfg["delineamento"].lower()
     if dl in ("glm", "ll4", "linear_plato"):
         return _analisar_especial(df, cfg, saida)
+    if cfg.get("covariavel"):
+        return _analisar_ancova(df, cfg, saida)
 
     alfa = cfg.get("alfa", 0.05)
     res = _rodar_anova(df, cfg)
@@ -107,12 +110,13 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
     quant = set(cfg.get("quantitativos", []))
     perfil = cfg.get("perfil", "tcc")
     diag = diagnosticar(res, alfa)
-    gr.grafico_residuos(res, os.path.join(saida, "figuras", "residuos.png"))
+    gr.grafico_diagnostico(diag, os.path.join(saida, "figuras", "diagnostico.png"))
+    gr.grafico_lineup(diag, os.path.join(saida, "figuras", "lineup.png"))
 
     fatores = [f for f in res.fatores_trat if f != "_trat"] if "adicional" in res.info else list(res.fatores_trat)
     resultados: dict[str, Any] = {"fatores": {}, "desdobramentos": [], "regressoes": {}}
     secoes: list[str] = []
-    figuras: list[str] = ["figuras/residuos.png"]
+    figuras: list[str] = ["figuras/diagnostico.png", "figuras/lineup.png"]
     frases: list[str] = []
 
     def tratar_fator(fator: str, tm: av.TabelaMedias, rotulo_contexto: str, nome_arq: str, dados_sub=None,
@@ -177,10 +181,14 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
         bloco_txt.append(f"#### {rotulo_contexto} ({comp.metodo})\n\n" +
                          rl.tabela_medias_md(tm, comp, casas, unidade, fator) + f"\n\n![{rotulo_contexto}]({arq})")
         if comp.metodo == "Dunnett":
-            arq2 = f"figuras/{nome_arq}_diferencas.png"
-            gr.grafico_diferencas(comp, unidade, cfg.get("limiar_relevancia"), os.path.join(saida, arq2))
+            arq2 = f"figuras/{nome_arq}_estimacao.png"
+            gr.grafico_estimacao(res.dados if dados_sub is None else dados_sub, fator, res.resposta, tm.niveis,
+                                 tm.medias, cfg["controle"], comp.pares, tm.gl, rotulo, unidade,
+                                 cfg.get("limiar_relevancia"), os.path.join(saida, arq2), alfa)
             figuras.append(arq2)
-            bloco_txt.append(f"![Diferenças vs. testemunha]({arq2})")
+            bloco_txt.append(f"![Gráfico de estimação: diferenças para {cfg['controle']}]({arq2})\n\n"
+                             "*Em cima, as unidades experimentais; embaixo, a diferença para a testemunha com IC de "
+                             "Dunnett e a curva de compatibilidade do efeito.*")
             ref = tm.medias[tm.niveis.index(cfg["controle"])]
             for p in comp.pares:
                 frases.append(rl.frase_diferenca(p.a, p.b, p.diferenca, p.li, p.ls, ref, unidade, p.p, casas,
@@ -283,17 +291,17 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
            f"média geral = {fmt(res.media_geral, casas)} {unidade}.", ""]
     if usa_anova_corpo:
         md += ["### Análise de variância", "", tab_anova, ""]
-    md += ["## Diagnóstico dos pressupostos", "", diag.resumo(), ""]
-    md += [f"- ⚠ {a}" for a in diag.alertas] or ["- Sem alertas: resíduos compatíveis com os pressupostos."]
-    md += ["", "![Resíduos](figuras/residuos.png)", "", "## Resultados", ""]
+    md += secao_diagnostico(diag, perfil)
+    md += ["## Resultados", ""]
     for sec in secoes:
         md += [sec, ""]
     md += ["", "## Texto para métodos", "",
            rl.paragrafo_metodos(res, _nome_metodo(cfg, res), _software(),
                                 cfg.get("unidade_experimental", "[unidade experimental]"),
-                                ", ".join(quant) if quant else None, variavel), ""]
+                                ", ".join(quant) if quant else None, variavel, rl.perfil(perfil)["testes"]), ""]
     if not usa_anova_corpo:
         md += ["## Anexo: análise de variância", "", tab_anova, ""]
+    md += anexo_lineup(diag)
     md += ["## Reprodutibilidade", "", f"{_software()}. Configuração usada: `config.json`. "
            "Script R equivalente para conferência: `analise_r.R`."]
     with open(os.path.join(saida, "relatorio.md"), "w", encoding="utf-8") as fh:
@@ -310,11 +318,41 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
         "anova": res.como_tabela().replace({np.nan: None}).to_dict(orient="records"),
         "erros": {k: {"qm": v[0], "gl": v[1], "cv": res.cv(k)} for k, v in res.erros.items()},
         "media_geral": res.media_geral, "repeticoes": res.repeticoes,
-        "diagnostico": _json(diag), "frases": frases, "figuras": figuras, **_json(resultados),
+        "diagnostico": diag_json(diag), "frases": frases, "figuras": figuras, **_json(resultados),
     }
     with open(os.path.join(saida, "resultados.json"), "w", encoding="utf-8") as fh:
         json.dump(saida_json, fh, ensure_ascii=False, indent=2, default=lambda o: None)
     return saida_json
+
+
+def secao_diagnostico(diag, perfil: str) -> list[str]:
+    linhas = ["## Diagnóstico dos pressupostos", "", diag.resumo_grafico(), ""]
+    if rl.perfil(perfil)["testes"]:
+        linhas += [f"*Complemento (testes formais, não usados para decidir):* {diag.resumo_testes()}", ""]
+    linhas += [f"- ⚠ {a}" for a in diag.alertas] or ["- Sem alertas: resíduos compatíveis com os pressupostos."]
+    linhas += ["", "![Diagnóstico](figuras/diagnostico.png)", "",
+               "*Esquerda: resíduos padronizados com envelope simulado de 95%; direita: resíduos vs. ajustados. "
+               "O teste visual (lineup) está no anexo.*", ""]
+    return linhas
+
+
+def anexo_lineup(diag) -> list[str]:
+    if diag.lineup is None:
+        return []
+    return ["## Anexo: teste visual (lineup)", "",
+            "Um dos 20 gráficos é o resíduo real; os outros vêm de dados simulados de um modelo correto. Se o real não "
+            "se destaca, os pressupostos são plausíveis.", "", "![Lineup](figuras/lineup.png)", "",
+            f"<details><summary>Resposta</summary>O gráfico real é o nº {diag.lineup.posicao_real}.</details>", ""]
+
+
+def diag_json(diag) -> dict:
+    e = diag.envelope
+    return {"envelope": {"fora": e.fora, "n": e.n, "limite_acaso": e.limite_acaso, "adequado": e.adequado,
+                         "n_sim": e.n_sim},
+            "funil_rho": diag.funil_rho, "funil_p": diag.funil_p, "shapiro_w": diag.shapiro_w,
+            "shapiro_p": diag.shapiro_p, "levene_p": diag.levene_p, "nao_aditividade_p": diag.nao_aditividade_p,
+            "residuos_extremos": _json(diag.residuos_extremos),
+            "lineup_posicao_real": diag.lineup.posicao_real if diag.lineup else None, "alertas": diag.alertas}
 
 
 def _variavel(rotulo: str) -> str:
@@ -359,8 +397,15 @@ def _analisar_especial(df: pd.DataFrame, cfg: dict, saida: str) -> dict:
                f"{p_txt(r.teste['p'])}.", "",
                tabela_markdown(linhas, [cfg["tratamento"], f"{esc} estimada (IC95%)"]), "",
                "*Letras iguais: não diferem (Tukey na escala da ligação, assintótico).*", ""]
+        env = r.envelope
+        arq = "figuras/half_normal.png"
+        gr.grafico_meio_normal(env, os.path.join(saida, arq))
+        md += ["### Diagnóstico", "",
+               f"Half-normal dos resíduos deviance com envelope simulado ({env['n_sim']} simulações): {env['fora']} de "
+               f"{env['n']} pontos fora (até {env['limite_acaso']} é compatível com o acaso).", "", f"![Half-normal]({arq})", ""]
         md += [f"- ⚠ {a}" for a in r.alertas]
-        out.update(_json(r))
+        out.update({k: v for k, v in _json(r).items() if k != "envelope"})
+        out["envelope"] = {k: env[k] for k in ("fora", "n", "abaixo", "acima", "limite_acaso", "n_sim")}
     else:
         x = pd.to_numeric(df[cfg["dose"]]).to_numpy(float)
         y = pd.to_numeric(df[cfg["resposta"]]).to_numpy(float)
@@ -382,6 +427,115 @@ def _analisar_especial(df: pd.DataFrame, cfg: dict, saida: str) -> dict:
     md += ["", "## Reprodutibilidade", "", _software() + "."]
     with open(os.path.join(saida, "relatorio.md"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(md))
+    with open(os.path.join(saida, "resultados.json"), "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=2, default=lambda o: None)
+    return out
+
+
+def _analisar_ancova(df: pd.DataFrame, cfg: dict, saida: str) -> dict:
+    """ANCOVA (DIC/DBC, 1 ou 2 fatores qualitativos) com relatório completo."""
+    from .diagnostico import diagnosticar_residuos
+    from .nucleo import DadosInvalidos
+    dl = cfg["delineamento"].lower()
+    if dl not in ("dic", "dbc", "fatorial"):
+        raise DadosInvalidos("Covariável disponível para dic, dbc e fatorial. Para outros delineamentos, use o script R.")
+    if cfg.get("quantitativos"):
+        raise DadosInvalidos("Regressão de doses com covariável não está no motor: use o script R gerado.")
+    alfa = cfg.get("alfa", 0.05)
+    fatores = cfg.get("fatores") or [cfg["tratamento"]]
+    bloco = cfg.get("bloco") if dl != "dic" else None
+    res = ancova(df, cfg["resposta"], fatores, cfg["covariavel"], bloco, alfa)
+    perfil = cfg.get("perfil", "tcc")
+    unidade = cfg.get("unidade", "")
+    rotulo = cfg.get("rotulo", res.resposta)
+    variavel = cfg.get("variavel") or _variavel(rotulo)
+    casas = cfg.get("casas", casas_sugeridas(res.dados[res.resposta]))
+    grupos = res.dados[fatores].astype(str).agg("|".join, axis=1).to_numpy()
+    diag = diagnosticar_residuos(res.residuos, res.ajustados, res.X, res.gl_res, grupos, alfa)
+    gr.grafico_diagnostico(diag, os.path.join(saida, "figuras", "diagnostico.png"))
+    gr.grafico_lineup(diag, os.path.join(saida, "figuras", "lineup.png"))
+    frases, secoes, figuras = [], [], ["figuras/diagnostico.png", "figuras/lineup.png"]
+    tab = {ln["fonte"]: ln for ln in res.tabela}
+
+    def bloco_medias(ma, nome_arq):
+        arq = f"figuras/{nome_arq}_ajustadas.png"
+        sub = res.dados
+        for k, v in ([] if not ma.contexto else [c.split(" = ") for c in ma.contexto.split(", ")]):
+            sub = sub[sub[k] == v]
+        gr.grafico_medias_ajustadas(ma, sub, ma.fator, res.resposta, rotulo, os.path.join(saida, arq), alfa)
+        figuras.append(arq)
+        linhas = [[nv, fmt(ma.medias_brutas[i], casas), f"{fmt(ma.medias[i], casas)} ± {fmt(ma.ep[i], casas)} "
+                   f"{ma.letras[nv]}"] for i, nv in enumerate(ma.niveis)]
+        titulo = ma.fator + (f" ({ma.contexto})" if ma.contexto else "")
+        secoes.append(f"#### {titulo} — médias ajustadas (Tukey-Kramer)\n\n"
+                      + tabela_markdown(linhas, [ma.fator, "Média bruta", f"Média ajustada ± EP{(' (' + unidade + ')') if unidade else ''}"])
+                      + f"\n\n*Médias ajustadas para {res.covariavel} = {fmt(res.media_cov, 2)} (média geral). EPD médio = "
+                        f"{fmt(ma.epd_medio, casas)}; {res.gl_res} GL. Letras iguais: não diferem pelo teste de "
+                        f"Tukey-Kramer (α = {fmt(alfa, 2)}).*\n\n![{titulo}]({arq})")
+        if ma.pares:
+            i_max, i_min = int(np.argmax(ma.medias)), int(np.argmin(ma.medias))
+            par = next(p for p in ma.pares if {p.a, p.b} == {ma.niveis[i_max], ma.niveis[i_min]})
+            sinal = 1 if par.a == ma.niveis[i_max] else -1
+            frases.append(rl.frase_diferenca(ma.niveis[i_max], ma.niveis[i_min], sinal * par.diferenca,
+                                             min(sinal * par.li, sinal * par.ls), max(sinal * par.li, sinal * par.ls),
+                                             ma.medias[i_min], unidade, par.p, casas,
+                                             variavel=f"{variavel} ajustada", contexto=f"com {ma.contexto}" if ma.contexto else ""))
+
+    nome_int = f"{fatores[0]}:{fatores[1]}" if len(fatores) == 2 else None
+    if nome_int and tab[nome_int]["p"] < alfa:
+        secoes.append(f"### Interação {fatores[0]} × {fatores[1]} significativa ({p_txt(tab[nome_int]['p'])}): "
+                      "médias ajustadas de cada fator dentro dos níveis do outro.")
+        for fator, outro in ((fatores[0], fatores[1]), (fatores[1], fatores[0])):
+            for nv in res.info["des"].niveis[outro]:
+                ma = medias_ajustadas(res, fator, {outro: nv}, alfa)
+                bloco_medias(ma, f"{fator}_em_{outro}_{nv}".replace(" ", "_"))
+    else:
+        for f in fatores:
+            if tab[f]["p"] < alfa:
+                bloco_medias(res.medias[f], f.replace(" ", "_"))
+            else:
+                secoes.append(f"#### {f}\n\nEfeito não significativo após o ajuste ({p_txt(tab[f]['p'])}).")
+
+    ganho = res.reducao_variancia
+    frases.append(f"A covariável {res.covariavel} reduziu a variância residual em {fmt(100 * ganho, 0)}% "
+                  f"(inclinação = {fmt(res.coef_cov, 3)} por unidade; {p_txt(res.p_cov)}).")
+    linhas = [[ln["fonte"], fmt(ln["gl"], 0), fmt(ln["sq"], casas), fmt(ln["qm"], casas),
+               "" if ln["f"] is None else fmt(ln["f"], 2), "" if ln["p"] is None else fmt_p(ln["p"])] for ln in res.tabela]
+    tab_md = tabela_markdown(linhas, ["Fonte de variação", "GL", "SQ (tipo II)", "QM", "F", "p"])
+    md = [f"# Análise de {rotulo} com covariável", "", f"*Gerado pelo agrostat {__version__} · perfil: {perfil}*", "",
+          "## Resumo", ""] + [f"- {f}" for f in frases] + ["",
+          "## Delineamento e modelo", "",
+          f"{'DBC' if bloco else 'DIC'} com {' × '.join(fatores)} e covariável {res.covariavel} (medida antes dos "
+          f"tratamentos); n = {len(res.dados)}; média geral = {fmt(res.media_geral, casas)} {unidade}; "
+          f"CV ajustado = {fmt(res.cv(), 1)}%.", "", tab_md, "",
+          f"Paralelismo das retas (covariável × tratamento): "
+          + ("não testável" if res.paralelismo_p is None else p_txt(res.paralelismo_p)) + ". "
+          f"Efeito dos tratamentos sobre a covariável: {p_txt(res.trat_na_covariavel_p)}.", ""]
+    md += [f"- ⚠ {a}" for a in res.alertas]
+    md += [""] + secao_diagnostico(diag, perfil) + ["## Resultados", ""]
+    for sec in secoes:
+        md += [sec, ""]
+    md += ["## Texto para métodos", "",
+           f"Os dados de {variavel} foram submetidos à análise de covariância, tendo {res.covariavel}, medida antes da "
+           f"aplicação dos tratamentos, como covariável; as somas de quadrados foram do tipo II. "
+           f"{rl.DIAGNOSTICO_METODOS}. O paralelismo das retas foi verificado pela interação covariável × tratamento. "
+           f"As médias ajustadas para o valor médio da covariável foram comparadas pelo teste de Tukey-Kramer "
+           f"(α = {fmt(alfa, 2)}). As análises foram realizadas com {_software()}.", ""]
+    md += anexo_lineup(diag)
+    md += ["## Reprodutibilidade", "", _software() + "."]
+    with open(os.path.join(saida, "relatorio.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(md))
+    with open(os.path.join(saida, "config.json"), "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, ensure_ascii=False, indent=2)
+    with open(os.path.join(saida, "analise_r.R"), "w", encoding="utf-8") as fh:
+        fh.write(gerar_script_r(os.path.basename(cfg["dados"]), res.resposta, fatores, "dbc" if bloco else "dic",
+                                bloco=bloco, covariavel=res.covariavel))
+    out = {"versao": __version__, "delineamento": f"ANCOVA em {'DBC' if bloco else 'DIC'}", "resposta": res.resposta,
+           "tabela": res.tabela, "coef_cov": res.coef_cov, "p_cov": res.p_cov, "paralelismo_p": res.paralelismo_p,
+           "trat_na_covariavel_p": res.trat_na_covariavel_p, "reducao_variancia": ganho, "qm_res": res.qm_res,
+           "gl_res": res.gl_res, "medias": {f: {"niveis": m.niveis, "ajustadas": m.medias.tolist(), "ep": m.ep.tolist(),
+                                               "letras": m.letras} for f, m in res.medias.items()},
+           "diagnostico": diag_json(diag), "frases": frases, "figuras": figuras, "alertas": res.alertas}
     with open(os.path.join(saida, "resultados.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2, default=lambda o: None)
     return out

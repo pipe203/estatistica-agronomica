@@ -191,3 +191,150 @@ def grafico_curva(ajuste, x, y, rotulo_x: str = "", rotulo_y: str = "", arquivo:
     ax.set_ylabel(rotulo_y)
     _virgula(ax)
     return fig if arquivo is None else _salvar(fig, arquivo)
+
+
+# ----------------------------------------------------------------------------- v1.1: diagnóstico gráfico e estimação
+
+def grafico_diagnostico(diag, arquivo: Optional[str] = None):
+    """QQ-plot dos resíduos padronizados com envelope simulado de 95% + resíduos vs. ajustados."""
+    estilo()
+    e = diag.envelope
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(8.0, 3.5))
+    a1.fill_between(e.teoricos, e.li, e.ls, color=PALETA[0], alpha=0.15, lw=0, label="Envelope 95%")
+    a1.plot(e.teoricos, e.mediana, color=PALETA[0], lw=0.8, ls="--")
+    fora = (e.observados < e.li - 1e-12) | (e.observados > e.ls + 1e-12)
+    a1.scatter(e.teoricos[~fora], e.observados[~fora], s=14, color="#333333", zorder=3)
+    a1.scatter(e.teoricos[fora], e.observados[fora], s=22, color=PALETA[3], zorder=4, label="Fora do envelope")
+    a1.set_xlabel("Quantis teóricos (normal)")
+    a1.set_ylabel("Resíduos padronizados")
+    a1.set_title(f"QQ com envelope ({e.fora} de {e.n} fora; acaso ≤ {e.limite_acaso})", fontsize=10)
+    a1.legend(fontsize=7.5, loc="upper left")
+    rp = diag.residuos_padronizados
+    a2.scatter(diag.ajustados, rp, s=14, color="#333333")
+    a2.axhline(0, color=CINZA, lw=1)
+    for v in (-3, 3):
+        a2.axhline(v, color=PALETA[3], lw=0.8, ls=":")
+    a2.set_xlabel("Valores ajustados")
+    a2.set_ylabel("Resíduos padronizados")
+    a2.set_title("Resíduos vs. ajustados", fontsize=10)
+    for ax in (a1, a2):
+        _virgula(ax)
+        _virgula(ax, "x")
+    fig.tight_layout()
+    return fig if arquivo is None else _salvar(fig, arquivo)
+
+
+def grafico_lineup(diag, arquivo: Optional[str] = None):
+    """Protocolo lineup: 20 gráficos de resíduos vs. ajustados; um é o real (posição em diag.lineup)."""
+    estilo()
+    lp = diag.lineup
+    n = len(lp.paineis)
+    ncol = 5
+    nlin = int(np.ceil(n / ncol))
+    fig, axs = plt.subplots(nlin, ncol, figsize=(9, 1.9 * nlin), sharey=True)
+    lim = max(np.max(np.abs(r)) for _, r in lp.paineis) * 1.05
+    for k, ax in enumerate(np.ravel(axs)):
+        if k >= n:
+            ax.axis("off")
+            continue
+        f, r = lp.paineis[k]
+        ax.scatter(f, r, s=6, color="#333333")
+        ax.axhline(0, color=CINZA, lw=0.6)
+        ax.set_ylim(-lim, lim)
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+        ax.set_title(str(k + 1), fontsize=9)
+    fig.suptitle("Qual destes gráficos de resíduos é o real? (os outros vêm de um modelo correto)", fontsize=10)
+    fig.tight_layout()
+    return fig if arquivo is None else _salvar(fig, arquivo)
+
+
+def grafico_meio_normal(env: dict, arquivo: Optional[str] = None, titulo: str = "Half-normal com envelope"):
+    """Half-normal dos resíduos deviance de um GLM com envelope simulado (estilo pacote hnp)."""
+    estilo()
+    fig, ax = plt.subplots(figsize=(4.6, 3.6))
+    t = env["teoricos"]
+    ax.fill_between(t, env["li"], env["ls"], color=PALETA[0], alpha=0.15, lw=0, label="Envelope 95%")
+    ax.plot(t, env["mediana"], color=PALETA[0], lw=0.8, ls="--")
+    obs = env["observados"]
+    fora = (obs < env["li"] - 1e-12) | (obs > env["ls"] + 1e-12)
+    ax.scatter(t[~fora], obs[~fora], s=14, color="#333333", zorder=3)
+    ax.scatter(t[fora], obs[fora], s=22, color=PALETA[3], zorder=4, label="Fora do envelope")
+    ax.set_xlabel("Quantis teóricos (meio-normal)")
+    ax.set_ylabel("|Resíduo deviance|")
+    ax.set_title(f"{titulo} ({env['fora']} de {env['n']} fora)", fontsize=10)
+    ax.legend(fontsize=7.5, loc="upper left")
+    _virgula(ax)
+    _virgula(ax, "x")
+    return fig if arquivo is None else _salvar(fig, arquivo)
+
+
+def grafico_estimacao(dados, fator: str, resposta: str, niveis: list, medias, referencia: str, pares: list,
+                      gl: float, rotulo_y: str = "", unidade: str = "", limiar: Optional[float] = None,
+                      arquivo: Optional[str] = None, alfa: float = 0.05):
+    """Gráfico de estimação (Ho et al., 2019): em cima, os dados de cada tratamento; embaixo, a diferença
+    de cada tratamento para a referência com IC e a curva de compatibilidade (distribuição t do efeito).
+
+    pares: objetos com .a (tratamento), .diferenca, .li, .ls (IC ajustado do método de comparação).
+    """
+    estilo()
+    medias = np.asarray(medias, float)
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(max(4.2, 1.0 * len(niveis) + 1.6), 6.0),
+                                 gridspec_kw={"height_ratios": [1.15, 1]}, sharex=True)
+    rng = np.random.default_rng(3)
+    for i, nv in enumerate(niveis):
+        y = dados.loc[dados[fator].astype(str) == nv, resposta].to_numpy()
+        cor = CINZA if nv == referencia else PALETA[0]
+        a1.scatter(i + rng.uniform(-0.12, 0.12, len(y)), y, s=16, color=cor, alpha=0.7, linewidths=0, zorder=2)
+        a1.hlines(medias[i], i - 0.22, i + 0.22, color="#222222", lw=2, zorder=3)
+    a1.set_ylabel(rotulo_y or resposta)
+    _virgula(a1)
+    a2.axhline(0, color="#333333", lw=1)
+    if limiar is not None:
+        for v in (limiar, -limiar):
+            a2.axhline(v, color=PALETA[1], ls="--", lw=1)
+        a2.annotate("limiar de relevância", xy=(1.0, limiar), xycoords=("axes fraction", "data"),
+                    xytext=(-2, 2), textcoords="offset points", ha="right", va="bottom", fontsize=7,
+                    color=PALETA[1])
+    tcrit = stats.t.ppf(1 - alfa / 2, gl)
+    for p in pares:
+        i = niveis.index(p.a)
+        ep = (p.ls - p.li) / (2 * tcrit) if tcrit > 0 else 1.0
+        grade = np.linspace(p.diferenca - 4 * ep, p.diferenca + 4 * ep, 200)
+        dens = stats.t.pdf((grade - p.diferenca) / ep, gl)
+        dens = 0.32 * dens / dens.max()
+        sig = not (p.li <= 0 <= p.ls)
+        cor = PALETA[0] if sig else CINZA
+        a2.fill_betweenx(grade, i, i + dens, color=cor, alpha=0.25, lw=0)
+        a2.vlines(i, p.li, p.ls, color=cor, lw=2)
+        a2.scatter([i], [p.diferenca], s=36, color=cor, zorder=3)
+    a2.set_ylabel(f"Diferença para {referencia}" + (f" ({unidade})" if unidade else ""))
+    a2.set_xticks(range(len(niveis)), niveis)
+    a2.set_xlim(-0.6, len(niveis) - 0.4)
+    _virgula(a2)
+    fig.tight_layout()
+    return fig if arquivo is None else _salvar(fig, arquivo)
+
+
+def grafico_medias_ajustadas(ma, dados, fator: str, resposta: str, rotulo_y: str = "", arquivo: Optional[str] = None,
+                             alfa: float = 0.05):
+    """Médias ajustadas pela covariável (± IC95%) com letras de Tukey-Kramer; pontos = dados brutos (não ajustados)."""
+    estilo()
+    fig, ax = plt.subplots(figsize=(max(4.0, 0.9 * len(ma.niveis) + 1.5), 3.8))
+    rng = np.random.default_rng(1)
+    t = stats.t.ppf(1 - alfa / 2, ma.gl)
+    for i, nv in enumerate(ma.niveis):
+        y = dados.loc[dados[fator].astype(str) == nv, resposta].to_numpy()
+        ax.scatter(i + rng.uniform(-0.12, 0.12, len(y)), y, s=14, color=CINZA, alpha=0.45, linewidths=0, zorder=2)
+        ax.errorbar(i + 0.28, ma.medias[i], yerr=t * ma.ep[i], fmt="D", color=PALETA[0], ms=6, capsize=3, lw=1.4,
+                    zorder=3)
+        if ma.letras.get(nv):
+            ax.annotate(ma.letras[nv], (i + 0.28, ma.medias[i] + t * ma.ep[i]), xytext=(0, 5),
+                        textcoords="offset points", ha="center", fontsize=10, fontweight="bold", color=PALETA[0])
+    ax.set_xticks(range(len(ma.niveis)), ma.niveis)
+    ax.set_xlim(-0.5, len(ma.niveis) - 0.3)
+    ax.set_ylabel(rotulo_y or resposta)
+    ax.set_xlabel(fator + (f" ({ma.contexto})" if ma.contexto else ""))
+    _virgula(ax)
+    return fig if arquivo is None else _salvar(fig, arquivo)

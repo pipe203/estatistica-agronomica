@@ -17,7 +17,7 @@ import pandas as pd
 from scipy import special, stats
 
 from .comparacoes import letras_cld
-from .nucleo import DadosInvalidos, checar_colunas, ordem_niveis
+from .nucleo import DadosInvalidos, checar_colunas, fmt, ordem_niveis
 
 
 def _matriz(d: pd.DataFrame, fatores: Sequence[str]) -> tuple[np.ndarray, list[str]]:
@@ -78,6 +78,46 @@ def _desvio(y, eta, peso_n, familia):
     return float(2 * np.sum(special.xlogy(y, y / mu) - (y - mu)))
 
 
+def residuos_deviance(y, mu, peso_n, familia):
+    if familia == "binomial":
+        k = y * peso_n
+        d = 2 * (special.xlogy(k, k / (peso_n * mu)) + special.xlogy(peso_n - k, (peso_n - k) / (peso_n * (1 - mu))))
+    else:
+        d = 2 * (special.xlogy(y, y / mu) - (y - mu))
+    return np.sign(y - mu) * np.sqrt(np.maximum(d, 0))
+
+
+def envelope_meio_normal(X, y, peso_n, familia, offset, mu, n_sim: int = 199, nivel: float = 0.95,
+                         semente: int = 20171110) -> dict:
+    """Half-normal plot dos resíduos deviance com envelope simulado (Atkinson, 1985; pacote hnp).
+    Simula respostas do modelo ajustado, reajusta e guarda os quantis de |resíduo| ordenado."""
+    n = len(y)
+    rng = np.random.default_rng(semente)
+    sims = []
+    for _ in range(n_sim):
+        if familia == "binomial":
+            ys = rng.binomial(peso_n.astype(int), mu) / peso_n
+        else:
+            ys = rng.poisson(mu).astype(float)
+        try:
+            _, _, mus, _ = _irls(X, ys, peso_n, familia, offset)
+            sims.append(np.sort(np.abs(residuos_deviance(ys, np.clip(mus, 1e-12, 1 - 1e-12) if familia == "binomial"
+                                                         else mus, peso_n, familia))))
+        except np.linalg.LinAlgError:
+            continue
+    R = np.array(sims).T
+    a = (1 - nivel) / 2
+    li, med, ls = (np.quantile(R, q, axis=1) for q in (a, 0.5, 1 - a))
+    obs = np.sort(np.abs(residuos_deviance(y, mu, peso_n, familia)))
+    teo = stats.norm.ppf((np.arange(1, n + 1) + n - 0.125) / (2 * n + 0.5))
+    abaixo = int(np.sum(obs < li - 1e-12))
+    acima = int(np.sum(obs > ls + 1e-12))
+    fora = abaixo + acima
+    return {"teoricos": teo, "observados": obs, "li": li, "mediana": med, "ls": ls, "fora": fora, "n": n,
+            "abaixo": abaixo, "acima": acima,
+            "n_sim": R.shape[1], "limite_acaso": int(np.ceil(0.05 * n + 2 * np.sqrt(n * 0.05 * 0.95)))}
+
+
 @dataclass
 class ResultadoGLM:
     familia: str
@@ -93,6 +133,7 @@ class ResultadoGLM:
     pares: list[dict]
     letras: dict[str, str]
     alertas: list[str]
+    envelope: Optional[dict] = None   # half-normal com envelope simulado (Moral, Hinde & Demétrio, 2017)
 
 
 def glm_tratamentos(df: pd.DataFrame, tratamento: str, familia: str, sucessos: Optional[str] = None,
@@ -180,5 +221,16 @@ def glm_tratamentos(df: pd.DataFrame, tratamento: str, familia: str, sucessos: O
         if any(np.all(y[tr == nv] == 0) or np.all(y[tr == nv] == 1) for nv in niveis):
             alertas.append("Algum tratamento tem 0% ou 100% em todas as repetições (separação): estimativas e IC "
                            "desse nível não são confiáveis; relate a proporção observada e use teste exato ou modelo penalizado.")
+    mu_c = np.clip(mu, 1e-12, 1 - 1e-12) if familia == "binomial" else mu
+    env = envelope_meio_normal(X, y, peso_n, familia, offset, mu_c)
+    if env["fora"] > env["limite_acaso"]:
+        if env["acima"] >= env["abaixo"]:
+            alertas.append(f"{env['acima']} resíduos acima do envelope do half-normal (o acaso explica até "
+                           f"{env['limite_acaso']} fora): há mais variação que o modelo {familia} prevê (superdispersão) "
+                           "ou valores atípicos. Prefira GLMM com efeito da unidade ou binomial negativa (script R).")
+        else:
+            alertas.append(f"{env['abaixo']} resíduos abaixo do envelope do half-normal: as repetições variam menos que o "
+                           f"modelo {familia} prevê (subdispersão, φ = {fmt(phi, 2)}). Os erros-padrão ficam conservadores; "
+                           "confira se as unidades experimentais são de fato independentes e se a contagem está correta.")
     return ResultadoGLM(familia, tratamento, niveis, est, li, ls, dev, int(gl_res), float(phi), teste, pares,
-                        letras, alertas)
+                        letras, alertas, env)

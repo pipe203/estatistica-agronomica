@@ -9,14 +9,18 @@ import numpy as np
 from .nucleo import fmt, fmt_p, p_txt, tabela_markdown
 
 PERFIS = {
-    # o que muda conforme o destino do texto
-    "tcc": {"tabela_anova": True, "asteriscos": False, "letras": True, "tendencia": False},
-    "pab": {"tabela_anova": False, "asteriscos": False, "letras": True, "tendencia": False},
-    "asa-cssa-sssa": {"tabela_anova": False, "asteriscos": True, "letras": True, "tendencia": False},
-    "jas": {"tabela_anova": False, "asteriscos": False, "letras": True, "tendencia": True},
-    "embrapa": {"tabela_anova": False, "asteriscos": False, "letras": True, "tendencia": False},
-    "divulgacao": {"tabela_anova": False, "asteriscos": False, "letras": False, "tendencia": False},
+    # o que muda conforme o destino do texto; "testes": relatar Shapiro/Levene como complemento do gráfico
+    "tcc": {"tabela_anova": True, "asteriscos": False, "letras": True, "tendencia": False, "testes": True},
+    "pab": {"tabela_anova": False, "asteriscos": False, "letras": True, "tendencia": False, "testes": True},
+    "asa-cssa-sssa": {"tabela_anova": False, "asteriscos": True, "letras": True, "tendencia": False, "testes": False},
+    "jas": {"tabela_anova": False, "asteriscos": False, "letras": True, "tendencia": True, "testes": False},
+    "embrapa": {"tabela_anova": False, "asteriscos": False, "letras": True, "tendencia": False, "testes": False},
+    "divulgacao": {"tabela_anova": False, "asteriscos": False, "letras": False, "tendencia": False, "testes": False},
 }
+
+
+def perfil(nome: str) -> dict:
+    return PERFIS.get(nome, PERFIS["tcc"])
 
 
 def asteriscos(p: float) -> str:
@@ -48,7 +52,8 @@ def tabela_medias_md(tm, comp=None, casas: int = 2, unidade: str = "", titulo_fa
     if p_f is not None:
         linhas.append(["**p (F)**", fmt_p(p_f)])
     cab = [titulo_fator, f"Média ± EP{(' (' + unidade + ')') if unidade else ''}"]
-    nota = (f"Médias ± erro-padrão (n = {tm.n}; EP com {fmt(tm.gl, 0)} GL do {tm.nome_erro}).")
+    nota = (f"Médias ± erro-padrão (n = {tm.n}; EP com {fmt(tm.gl, 1 if tm.gl % 1 else 0)} GL do {tm.nome_erro}). "
+            f"Erro-padrão da diferença entre duas médias (EPD) = {fmt(tm.epd, casas)}.")
     if comp is not None and comp.metodo in ("Tukey", "Scott-Knott"):
         nota += f" Médias seguidas da mesma letra não diferem pelo teste de {comp.metodo} (α = {fmt(comp.alfa, 2)})."
     if comp is not None and comp.metodo == "Dunnett":
@@ -75,8 +80,14 @@ def frase_diferenca(a: str, b: str, dif: float, li: float, ls: float, media_ref:
             f"{'; ' + estat if estat else ''}; {p_txt(p)}).").replace(", (IC95%", " (IC95%")
 
 
+DIAGNOSTICO_METODOS = ("A normalidade dos resíduos foi avaliada pelo gráfico quantil-quantil dos resíduos "
+                       "padronizados com envelope simulado de 95% (Atkinson, 1985), e a homogeneidade das variâncias, "
+                       "pelo gráfico de resíduos versus valores ajustados (Kozak & Piepho, 2018)")
+
+
 def paragrafo_metodos(res, comparacao: str, software: str, unidade_exp: str = "[unidade experimental]",
-                      fator_quant: Optional[str] = None, variavel: Optional[str] = None) -> str:
+                      fator_quant: Optional[str] = None, variavel: Optional[str] = None,
+                      com_testes: bool = True) -> str:
     deline = res.delineamento
     fatores = " × ".join(res.fatores_trat).replace("_trat", "tratamentos")
     erros_txt = ""
@@ -92,8 +103,9 @@ def paragrafo_metodos(res, comparacao: str, software: str, unidade_exp: str = "[
     txt = (f"O experimento foi conduzido em delineamento {base}{esquema}, "
            f"com os fatores {fatores} e {res.repeticoes} repetições; a unidade experimental foi {unidade_exp}. "
            f"Os dados de {variavel or res.resposta} foram submetidos à análise de variância.{erros_txt} "
-           "Os pressupostos foram avaliados pela inspeção dos resíduos (gráfico quantil-quantil e resíduos vs. valores "
-           "ajustados), complementada pelos testes de Shapiro-Wilk e de Levene (Brown-Forsythe). ")
+           + DIAGNOSTICO_METODOS
+           + ("; como complemento, aplicaram-se os testes de Shapiro-Wilk e de Levene (Brown-Forsythe). " if com_testes
+              else ". "))
     if fator_quant:
         txt += (f"O fator quantitativo {fator_quant} foi analisado por regressão polinomial, com a escolha do modelo "
                 "baseada na significância do termo de maior grau, na falta de ajuste e na plausibilidade biológica. ")

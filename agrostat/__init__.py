@@ -3,7 +3,7 @@
 Depende só de numpy, scipy, pandas e matplotlib.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
 from . import anova, comparacoes, diagnostico, glm, graficos, poder, regressao, relatorio, script_r  # noqa: E402,F401
 from .anova import (dbc, dic, dql, faixas, fatorial, fatorial_adicional, medias,  # noqa: E402,F401

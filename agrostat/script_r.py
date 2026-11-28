@@ -18,7 +18,8 @@ dados <- read.csv("{arquivo}", sep = "{sep}", dec = "{dec}", stringsAsFactors = 
 def gerar_script_r(arquivo_csv: str, resposta: str, tratamentos: Sequence[str], delineamento: str,
                    bloco: Optional[str] = None, parcela: Optional[str] = None, unidade: Optional[str] = None,
                    tempo: Optional[str] = None, familia: str = "gaussian", total: Optional[str] = None,
-                   ambiente: Optional[str] = None, sep: str = ",", dec: str = ".") -> str:
+                   ambiente: Optional[str] = None, sep: str = ",", dec: str = ".",
+                   covariavel: Optional[str] = None) -> str:
     """delineamento: 'dic', 'dbc', 'subdividida', 'medidas_repetidas', 'conjunta'.
     familia: 'gaussian', 'binomial' (informe total), 'poisson', 'nbinom2', 'beta'."""
     fatores = list(tratamentos)
@@ -51,6 +52,8 @@ emm <- emmeans(modelo, ~ {fatores[0]} | {tempo})
 print(cld(emm, Letters = letters, adjust = "tukey"))
 """
         return s
+    if covariavel:
+        fix = f"{covariavel} + {fix}"   # médias do emmeans saem ajustadas no valor médio da covariável
     rand = (" + " + " + ".join(aleat)) if aleat else ""
     if familia == "gaussian":
         if aleat:

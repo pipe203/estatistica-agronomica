@@ -134,7 +134,7 @@ def anova_balanceada(
 
     erros_exib = {nomes_erro.get(k, k): v for k, v in estratos.items()}
     rep = checar_balanceamento(d, [*fatores_trat]) if fatores_trat else 1
-    return ResultadoAnova(
+    res = ResultadoAnova(
         delineamento=delineamento,
         resposta=resposta,
         linhas=linhas,
@@ -147,6 +147,8 @@ def anova_balanceada(
         blocagem=list(blocagem),
         repeticoes=rep,
     )
+    res.info["X"] = X          # matriz do modelo completo (usada no envelope simulado e no lineup)
+    return res
 
 
 # ----------------------------------------------------------------------------- delineamentos
