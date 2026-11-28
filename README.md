@@ -15,6 +15,7 @@ Depende só de `numpy`, `scipy`, `pandas` e `matplotlib`, então roda em qualque
 | Covariável | ANCOVA com SQ tipo II, médias ajustadas (como `emmeans`), Tukey-Kramer, teste de paralelismo das retas, teste do tratamento sobre a covariável, redução da variância residual |
 | Diagnóstico (gráfico primeiro) | QQ-plot com envelope simulado de Atkinson (999 simulações) e limite de pontos fora compatível com o acaso; resíduos vs. ajustados com ρ de Spearman para funil; lineup de 20 painéis (o real escondido entre simulados); half-normal com envelope para GLM, separando super e subdispersão. Shapiro-Wilk, Levene e não aditividade de Tukey como complemento, conforme o perfil de destino; Bartlett fora do relatório (sensível a não normalidade) |
 | Precisão | EPD (erro-padrão da diferença) na nota das tabelas; gráfico de estimação (dados em cima, diferença para a testemunha com IC e curva de compatibilidade embaixo) |
+| Incremento | Com `controle`: variação percentual de cada nível em relação ao controle (controle = 0%), com IC simultâneo de Fieller para a razão de médias (crítico de Dunnett: exclui 0% exatamente quando o Dunnett é significativo); um painel por nível do outro fator quando a interação é significativa |
 | Planejamento | Repetições necessárias pelo CV (t não central exato), diferença mínima detectável |
 | Saída | `relatorio.md` (resumo em frases com efeito + IC + p, tabelas, texto de métodos), `resultados.json`, figuras 300 dpi (pontos + média + IC95%, vírgula decimal, paleta para daltônicos), `analise_r.R` para conferência |
 
@@ -48,7 +49,7 @@ Outras chaves: `quantitativos` (lista de fatores tratados por regressão), `cont
 
 ## Validação
 
-`python -m pytest validacao -q` — 69 testes, quatro níveis de referência:
+`python -m pytest validacao -q` — 73 testes, quatro níveis de referência:
 
 1. **Resultados publicados**: ANOVA e Tukey do conjunto `PlantGrowth` idênticos à saída do R (`aov`, `TukeyHSD`);
    valores críticos de Tukey e Dunnett iguais às tabelas impressas; F, p, erro-padrão e partição das letras iguais aos

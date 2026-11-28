@@ -220,7 +220,7 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
             p_int = None
     if len(fatores) == 2 and p_int is not None and p_int < alfa:
         a, b = fatores
-        secoes.append(f"### Interação {a} × {b} significativa (p = {fmt_p(p_int)}): desdobramento\n\n"
+        secoes.append(f"### Interação {a} × {b} significativa ({p_txt(p_int)}): desdobramento\n\n"
                       "Os efeitos principais não são interpretados isoladamente.")
         arq = "figuras/interacao.png"
         qm_i, gl_i = (av.erro_combinado_subdividida(res) if "subdividida" in res.delineamento
@@ -253,7 +253,7 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
                                   f"({p_txt(x['p'])}).\n\n" + rl.tabela_medias_md(tm, None, casas, unidade, fator))
     else:
         if p_int is not None:
-            secoes.append(f"Interação {fatores[0]} × {fatores[1]} não significativa (p = {fmt_p(p_int)}): "
+            secoes.append(f"Interação {fatores[0]} × {fatores[1]} não significativa ({p_txt(p_int)}): "
                           "efeitos principais interpretados; \"não detectada\" não significa \"ausente\".")
         for fator in fatores:
             dados_f = res.info.get("dados_fatorial")
@@ -262,7 +262,7 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
                 tm.qm, tm.gl = res.erros[av.RESIDUO]
             p_f = res.linha(fator).p if fator in [ln.fonte for ln in res.linhas] else None
             if p_f is not None and p_f >= alfa and fator not in quant:
-                secoes.append(f"#### {fator}\n\nEfeito não significativo (p = {fmt_p(p_f)}).\n\n" +
+                secoes.append(f"#### {fator}\n\nEfeito não significativo ({p_txt(p_f)}).\n\n" +
                               rl.tabela_medias_md(tm, None, casas, unidade, fator))
                 continue
             tratar_fator(fator, tm, fator, fator.replace(" ", "_"), dados_sub=dados_f)
@@ -278,6 +278,42 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
             frases.append(rl.frase_diferenca("A média do fatorial", f"o tratamento adicional ({res.info['adicional']})",
                                              dif, dif - t * ep, dif + t * ep, ad.mean(), unidade, ln.p, casas,
                                              variavel=variavel))
+
+    # ----- incremento em relação ao controle (todos os painéis, significativos ou não: o IC mostra)
+    ctrl = cfg.get("controle")
+    f_ctrl = next((f for f in fatores if ctrl and ctrl in set(res.dados[f].astype(str)) and f not in quant), None)
+    if f_ctrl:
+        paineis: dict[str, list] = {}
+        dados_f = res.info.get("dados_fatorial", res.dados)
+        outro = next((f for f in fatores if f != f_ctrl), None)
+        if outro and p_int is not None and p_int < alfa:
+            for x in av.desdobramento(res, f_ctrl, outro):
+                sub = dados_f[dados_f[outro] == x["nivel"]]
+                niveis = ordem_niveis(sub[f_ctrl])
+                g = sub.groupby(f_ctrl)[res.resposta]
+                tm_i = av.TabelaMedias(niveis, np.array([g.get_group(v).mean() for v in niveis]),
+                                       int(g.size().iloc[0]), x["qm_erro"], x["gl_erro"], x["erro"])
+                paineis[f"{outro} = {x['nivel']}"] = cp.incremento(tm_i, ctrl, alfa)
+        else:
+            tm_i = av.medias(res, f_ctrl, res.info.get("dados_fatorial"))
+            if "adicional" in res.info:
+                tm_i.qm, tm_i.gl = res.erros[av.RESIDUO]
+            paineis[f"Média de {outro}" if outro else f_ctrl] = cp.incremento(tm_i, ctrl, alfa)
+        arq = "figuras/incremento.png"
+        gr.grafico_incremento(paineis, ctrl, rotulo, os.path.join(saida, arq), alfa)
+        figuras.append(arq)
+        def sinal(v):
+            return ("+" if v > 0 else "−" if v < 0 else "") + fmt(abs(v), 1) + "%"
+        linhas = [[t, i.nivel, sinal(i.pct),
+                   f"{sinal(i.li)} a {sinal(i.ls)}" if np.isfinite(i.li) and np.isfinite(i.ls) else "ilimitado",
+                   fmt_p(i.p)] for t, lst in paineis.items() for i in lst]
+        secoes.append(f"### Incremento em relação a {ctrl}\n\n" +
+                      tabela_markdown(linhas, ["Contexto", f_ctrl, "Variação", f"IC{int(100 * (1 - alfa))}% simultâneo",
+                                               "p (Dunnett)"]) +
+                      f"\n\n![Incremento]({arq})\n\n*Variação = 100·(média/média de {ctrl} − 1). IC de Fieller para a "
+                      "razão de médias com o crítico de Dunnett: exclui 0% exatamente quando a diferença é "
+                      "significativa pelo Dunnett.*")
+        resultados["incremento"] = {t: [_json(i) for i in lst] for t, lst in paineis.items()}
 
     # ----- relatório
     tab_anova = rl.tabela_anova_md(res, casas, perfil)
