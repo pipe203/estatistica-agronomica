@@ -254,3 +254,28 @@ def test_r_linear_plato_nls():
     for k, v in ref["parametros"].items():
         assert aj.parametros[k] == pytest.approx(v, rel=1e-6), k
         assert aj.ep[k] == pytest.approx(ref["ep"][k], rel=1e-4), k
+
+
+# ----------------------------------------------------------------------------- parcelas perdidas (lm + car + emmeans + multcomp)
+
+@pytest.mark.skipif("perdida_dbc" not in R, reason="gabarito do R ainda sem o bloco de parcelas perdidas: rode gerar_referencias.R")
+def test_r_dbc_parcelas_perdidas():
+    from agrostat import desbalanceado as db
+    ref = R["perdida_dbc"]
+    res = db.dbc_perdida(ler("perdida_dbc.csv"), "ms_g", "tratamento", "bloco")
+    for fonte, r in linhas_r(ref["anova_tipo2"]).items():
+        ln = res.linha("Resíduo" if fonte == "Residuals" else fonte)
+        assert ln["gl"] == r["gl"] and ln["sq"] == pytest.approx(r["sq"], **EXATO), fonte
+        if r.get("f") is not None:
+            assert ln["f"] == pytest.approx(r["f"], **EXATO) and ln["p"] == pytest.approx(r["p"], **EXATO), fonte
+    for r in ref["medias_ajustadas"]:
+        i = res.niveis.index(r["tratamento"])
+        assert res.medias[i] == pytest.approx(r["emmean"], **EXATO) and res.ep[i] == pytest.approx(r["SE"], **EXATO)
+    conferir_pares(db.tukey_kramer(res).pares, ref["tukey"], tol_p=dict(abs=1e-6))
+    comp, _ = db.dunnett_perdida(res, "Testemunha")
+    pares = {p.a: p for p in comp.pares}
+    for nome, est, li, ls, p in zip(*(ref["dunnett"][k] for k in ("contraste", "estimativa", "li", "ls", "p"))):
+        par = pares[nome.split(" - ")[0]]
+        assert par.diferenca == pytest.approx(est, **EXATO)
+        assert par.li == pytest.approx(li, abs=2e-3) and par.ls == pytest.approx(ls, abs=2e-3)
+        assert par.p == pytest.approx(p, abs=5e-4)
