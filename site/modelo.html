@@ -40,14 +40,14 @@ a{color:inherit}
 
 /* ---------- barra de progresso e controles ---------- */
 .progresso{position:fixed;top:0;left:0;height:3px;width:0;background:var(--canola);z-index:30}
-.controles{position:fixed;right:16px;bottom:16px;display:flex;gap:8px;z-index:30}
-.controles button{font:600 13px var(--ui);border:1px solid var(--linha);background:var(--papel);color:var(--tinta);border-radius:999px;padding:9px 14px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.pular{position:absolute;left:-999px;top:8px;background:var(--papel);color:var(--tinta);padding:8px 12px;border-radius:8px;z-index:50}.pular:focus{left:8px}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
 
 /* ---------- capa ---------- */
 .capa{background:var(--campo);color:var(--sobre-campo);padding:64px 0 56px;position:relative;overflow:hidden}
 .capa::after{content:"";position:absolute;inset:auto -10% -40% auto;width:60%;aspect-ratio:1;background:radial-gradient(circle,rgba(246,201,14,.16),transparent 65%);pointer-events:none}
 .chapeu{font:600 13px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--canola)}
-.capa h1{font:800 clamp(34px,5.2vw,62px)/1.04 var(--display);letter-spacing:-.02em;margin:14px 0 18px;max-width:17ch}
+.capa h1{font:800 clamp(28px,4.2vw,50px)/1.06 var(--display);letter-spacing:-.02em;margin:14px 0 18px;max-width:20ch}
 .linha-fina{font:20px/1.55 var(--prosa);color:var(--sobre-campo-2);max-width:56ch;margin:0}
 .assinatura{font-size:14px;color:var(--sobre-campo-2);margin-top:18px;opacity:.85}
 .capa-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:center}
@@ -55,13 +55,16 @@ a{color:inherit}
 .capa-grafico h2{font:700 17px/1.3 var(--ui);margin:0 0 2px}
 .capa-grafico .sub{font-size:13px;color:var(--suave);margin:0 0 6px}
 .numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:40px}
-.numero{border-top:2px solid var(--canola);padding:14px 4px 0}
+.numero{border-top:1px solid rgba(255,255,255,.35);padding:14px 4px 0}
 .numero b{display:block;font:800 clamp(28px,3vw,38px)/1.05 var(--display);letter-spacing:-.01em}
 .numero span{display:block;font-size:14px;line-height:1.45;color:var(--sobre-campo-2);margin-top:6px}
 
 /* ---------- navegação ---------- */
 nav.indice{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--fundo) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)}
-nav.indice .largo{display:flex;gap:22px;overflow-x:auto;white-space:nowrap;padding-top:12px;padding-bottom:12px;font:600 14px var(--ui);scrollbar-width:none}
+nav.indice .largo{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:10px;padding-bottom:10px;font:600 14px var(--ui)}
+.links{display:flex;gap:22px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;min-width:0}
+.acoes-nav{display:flex;gap:6px;flex:none}
+.acoes-nav button{font:600 12.5px var(--ui);border:1px solid var(--linha);background:var(--papel);color:var(--tinta-2);border-radius:999px;padding:6px 12px;cursor:pointer}
 nav.indice a{text-decoration:none;color:var(--suave)} nav.indice a.ativo,nav.indice a:hover{color:var(--tinta)}
 
 /* ---------- em 1 minuto ---------- */
@@ -70,7 +73,7 @@ nav.indice a{text-decoration:none;color:var(--suave)} nav.indice a.ativo,nav.ind
 .cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
 .cartao-achado{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:22px;text-decoration:none;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
 .cartao-achado:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.08)}
-.cartao-achado b{font:800 30px/1 var(--display);color:var(--canola-tinta)}
+.cartao-achado b{font:800 30px/1 var(--display);color:var(--tinta)}
 .cartao-achado p{margin:0;font:17px/1.5 var(--prosa);color:var(--tinta-2)}
 .cartao-achado small{margin-top:auto;font:600 13px var(--ui);color:var(--suave)}
 
@@ -138,13 +141,16 @@ dl.ficha dt{color:var(--suave)} dl.ficha dd{margin:0}
 .etq.calculado{background:light-dark(#E2F1E7,#1E3A2B);color:light-dark(#1F5C3F,#9AD8B5)} .etq.confirmar{background:light-dark(#FBEFD9,#3A2C10);color:light-dark(#7A4D06,#F0C36A)}
 dfn{font-style:normal;border-bottom:1px dotted var(--suave);cursor:help}
 
-footer{padding:60px 0 90px;color:var(--suave);font-size:14px;border-top:1px solid var(--linha);margin-top:60px}
+footer{padding:48px 0 70px;color:var(--suave);font-size:14px;border-top:1px solid var(--linha);margin-top:60px}
+.baixar{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font:600 12.5px var(--ui)}
+.baixar button{background:none;border:0;padding:0;color:var(--suave);text-decoration:underline;cursor:pointer;font:inherit}
+dl.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 14px}dl.meta dt{color:var(--suave)}dl.meta dd{margin:0;color:var(--tinta-2)}
 
 @media (max-width:900px){.capa-grade{grid-template-columns:1fr}.capa h1{max-width:none}}
 @media (max-width:640px){
   body{font-size:16px}.largo,.coluna,figure.figura,details.sabemos{padding:0 16px}
   .prosa p{font-size:18px}.figura-corpo{padding:18px 14px 14px}.btn-ler{position:static;margin:6px 0}
-  dl.ficha{grid-template-columns:1fr}.capa{padding:44px 0 40px}.controles{right:10px;bottom:10px}
+  dl.ficha{grid-template-columns:1fr}.capa{padding:44px 0 40px}.acoes-nav .rotulo-btn{display:none}
 }
 
 /* ---------- impressão / PDF ---------- */
@@ -153,7 +159,7 @@ footer{padding:60px 0 90px;color:var(--suave);font-size:14px;border-top:1px soli
   :root{color-scheme:light!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body{background:#fff;font-size:10.5pt}
-  .progresso,.controles,nav.indice,.btn-ler,.dica{display:none!important}
+  .progresso,nav.indice,.btn-ler,.dica,.baixar,.pular{display:none!important}
   .capa{padding:22px 0}.capa::after{display:none}
   .largo,.coluna,figure.figura,details.sabemos{max-width:none;padding:0}
   .prosa p{font-size:11pt}
@@ -167,8 +173,8 @@ footer{padding:60px 0 90px;color:var(--suave);font-size:14px;border-top:1px soli
 </style>
 </head>
 <body>
+<a class="pular" href="#minuto">Pular para o conteúdo</a>
 <div class="progresso" id="progresso"></div>
-<div class="controles"><button id="tema" type="button">◐ Tema</button><button type="button" onclick="window.print()">⤓ PDF</button></div>
 
 <!-- ===================== CAPA: achado + gráfico do achado + números ===================== -->
 <header class="capa"><div class="largo">
@@ -192,9 +198,10 @@ footer{padding:60px 0 90px;color:var(--suave);font-size:14px;border-top:1px soli
   </div>
 </div></header>
 
-<nav class="indice"><div class="largo">
-  <a href="#minuto">Em 1 minuto</a><a href="#s1">{{Seção 1}}</a><a href="#s2">{{Seção 2}}</a><a href="#ensaio">O ensaio</a>
-  <a href="#atencao">Atenção</a><a href="#metodos">Métodos</a><a href="#glossario">Glossário</a>
+<nav class="indice" aria-label="Seções"><div class="largo">
+  <div class="links"><a href="#minuto">Em 1 minuto</a><a href="#s1">{{Seção 1}}</a><a href="#s2">{{Seção 2}}</a><a href="#ensaio">O ensaio</a>
+  <a href="#atencao">Atenção</a><a href="#metodos">Métodos</a><a href="#glossario">Glossário</a></div>
+  <div class="acoes-nav"><button id="tema" type="button" aria-label="Alternar tema claro e escuro">◐<span class="rotulo-btn"> Tema</span></button><button id="copiar" type="button" aria-label="Copiar link">⧉<span class="rotulo-btn"> Link</span></button><button type="button" onclick="window.print()" aria-label="Salvar em PDF">⤓<span class="rotulo-btn"> PDF</span></button></div>
 </div></nav>
 
 <main>
@@ -289,7 +296,17 @@ footer{padding:60px 0 90px;color:var(--suave);font-size:14px;border-top:1px soli
 </section>
 </main>
 
-<footer><div class="largo">{{Autoria · instituição · data · versão}}. Análise reproduzível: agrostat {{versão}} (commit {{SHA}}).</div></footer>
+<footer><div class="largo">
+  <dl class="meta">
+    <dt>Autoria</dt><dd>{{Nome · instituição}}</dd>
+    <dt>Versão</dt><dd>{{v3 · atualizada em 28/11/2026}}</dd>
+    <dt>Situação</dt><dd>{{Rascunho para revisão / Revisado por ... em ...}}</dd>
+    <dt>Análise</dt><dd>agrostat {{versão}} (commit {{SHA}}) · scripts e dados: {{onde estão; publicar dados só com autorização}}</dd>
+  </dl>
+  <details><summary>Histórico de versões</summary><ul>
+    <li>{{v3 · data · o que mudou}}</li>
+  </ul></details>
+</div></footer>
 <div class="dica" id="dica"></div>
 
 <!-- ===================== DADOS DOS GRÁFICOS (substitua o exemplo e apague "_exemplo") ===================== -->
@@ -405,6 +422,43 @@ function desenhar() {
       leg.innerHTML = g.series.map(s => `<span><i style="background:var(--${s.cor})"></i>${s.nome}</span>`).join(''); alvo.before(leg); } }
 }
 desenhar();
+const cssRaiz = getComputedStyle(document.documentElement);
+function svgAutonomo(svg) {   // SVG com cores e fontes resolvidas, para abrir fora da página
+  const c = svg.cloneNode(true), orig = svg.querySelectorAll('*'), copia = c.querySelectorAll('*');
+  orig.forEach((o, i) => { const st = getComputedStyle(o), d = copia[i];
+    ['fill', 'stroke'].forEach(a => { if (o.getAttribute(a) !== null || a === 'fill') d.setAttribute(a, st[a]); });
+    if (o.tagName === 'text') { d.setAttribute('font-family', st.fontFamily); d.setAttribute('font-weight', st.fontWeight); } });
+  c.setAttribute('xmlns', NS); const fundo = document.createElementNS(NS, 'rect');
+  fundo.setAttribute('width', '100%'); fundo.setAttribute('height', '100%'); fundo.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  c.insertBefore(fundo, c.firstChild); return new XMLSerializer().serializeToString(c);
+}
+const baixar = (nome, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const csv = linhas => linhas.map(l => l.map(v => { const t = String(v ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(';')).join('\n');
+function dadosCSV(g) {
+  if (g.tipo === 'linhas') return [['serie', 'x', 'y', 'li', 'ls'], ...g.series.flatMap(s => s.x.map((x, i) => [s.nome, x, s.y[i], s.li?.[i], s.ls?.[i]]))];
+  if (g.tipo === 'podio') return [['posicao', 'nome', 'detalhe'], ...g.itens.map((it, i) => [i + 1, it.nome, it.det])];
+  const grupos = g.grupos || [{nome: '', linhas: g.linhas}];
+  return [['grupo', 'nivel', 'estimativa', 'li', 'ls', 'p'], ...grupos.flatMap(gr => gr.linhas.map(l => [gr.nome, l.r, l.est, l.li, l.ls, l.p]))];
+}
+document.querySelectorAll('figure.figura').forEach(fig => {
+  const alvo = fig.querySelector('.grafico'), g = alvo && D.graficos[alvo.id], titulo = (fig.querySelector('h3')?.textContent || '').trim();
+  if (!g) return; const svg = alvo.querySelector('svg'); if (svg) svg.setAttribute('aria-label', titulo);
+  const nome = (fig.id || alvo.id), barra = document.createElement('div'); barra.className = 'baixar';
+  barra.innerHTML = '<button type="button" data-f="svg">Baixar SVG</button><button type="button" data-f="png">Baixar PNG</button><button type="button" data-f="csv">Dados (CSV)</button>';
+  barra.addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; const s = alvo.querySelector('svg');
+    if (f === 'csv') return baixar(nome + '.csv', new Blob(['\ufeff' + csv(dadosCSV(g))], {type: 'text/csv'}));
+    const texto = svgAutonomo(s); if (f === 'svg') return baixar(nome + '.svg', new Blob([texto], {type: 'image/svg+xml'}));
+    const img = new Image(), vb = s.viewBox.baseVal; img.onload = () => { const cv = document.createElement('canvas'); cv.width = vb.width * 3; cv.height = vb.height * 3;
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); cv.toBlob(b => baixar(nome + '.png', b)); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(texto); });
+  (fig.querySelector('figcaption') || fig.querySelector('.figura-corpo')).after(barra);
+});
+document.querySelectorAll('.tabela table').forEach((t, i) => { const b = document.createElement('div'); b.className = 'baixar';
+  b.innerHTML = '<button type="button">Tabela (CSV)</button>';
+  b.querySelector('button').addEventListener('click', () => baixar(`tabela-${i + 1}.csv`, new Blob(['\ufeff' + csv([...t.rows].map(r => [...r.cells].map(c => c.textContent.trim())))], {type: 'text/csv'})));
+  t.closest('.tabela').after(b); });
+document.getElementById('copiar')?.addEventListener('click', e => navigator.clipboard?.writeText(location.href).then(() => {
+  const b = e.currentTarget; b.dataset.t = b.innerHTML; b.textContent = '✓ Copiado'; setTimeout(() => b.innerHTML = b.dataset.t, 1600); }));
 let larguraAnterior = innerWidth, espera;
 addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => { if (Math.abs(innerWidth - larguraAnterior) > 40) { larguraAnterior = innerWidth; desenhar(); } }, 200); });
 
