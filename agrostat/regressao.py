@@ -167,6 +167,32 @@ def _ic(par, cov, nomes, gl, alfa):
             {n: (float(p - t * e), float(p + t * e)) for n, p, e in zip(nomes, par, ep)})
 
 
+def _cov_hessiana_observada(f, x, y, par, gl):
+    """Covariância pela Hessiana observada da soma de quadrados dos resíduos, V = 2·s²·H⁻¹ (como o drc).
+
+    Difere da aproximação de Gauss-Newton (J'J, usada pelo nls) pelo termo de curvatura Σ rᵢ·∇²fᵢ; com
+    resíduos grandes a diferença chega a alguns por cento nos erros-padrão.
+    """
+    par = np.asarray(par, float)
+    k = len(par)
+    h = 1e-4 * np.maximum(np.abs(par), 1e-2)
+
+    def sq(q):
+        return float(np.sum((y - f(x, *q)) ** 2))
+
+    H = np.empty((k, k))
+    for i in range(k):
+        for j in range(i, k):
+            ei, ej = np.zeros(k), np.zeros(k)
+            ei[i], ej[j] = h[i], h[j]
+            H[i, j] = H[j, i] = (sq(par + ei + ej) - sq(par + ei - ej) - sq(par - ei + ej)
+                                 + sq(par - ei - ej)) / (4 * h[i] * h[j])
+    V = 2 * (sq(par) / gl) * np.linalg.inv(H)
+    if not np.all(np.isfinite(V)) or np.any(np.diag(V) <= 0):
+        raise np.linalg.LinAlgError("Hessiana não positiva definida")
+    return V
+
+
 def linear_plato(x, y, alfa: float = 0.05) -> AjusteNaoLinear:
     """y = a + b·min(x, x0). Retorna a dose crítica x0 (junção) com IC assintótico."""
     x, y = np.asarray(x, float), np.asarray(y, float)
@@ -189,7 +215,8 @@ def log_logistico4(x, y, alfa: float = 0.05, ed: tuple[float, ...] = (50.0,)) ->
     """Log-logístico de 4 parâmetros (parametrização LL.4 do pacote drc):
 
     f(x) = c + (d − c) / (1 + exp(b·(ln x − ln e))); e = ED50. Doses zero são aceitas.
-    Retorna EDp (p% da redução entre d e c) com IC pelo método delta.
+    Retorna EDp (p% da redução entre d e c) com IC pelo método delta. Erros-padrão pela Hessiana observada,
+    como o drc (validado contra drc 4.0); se ela não for positiva definida, cai para Gauss-Newton.
     """
     x, y = np.asarray(x, float), np.asarray(y, float)
 
@@ -203,6 +230,10 @@ def log_logistico4(x, y, alfa: float = 0.05, ed: tuple[float, ...] = (50.0,)) ->
     limites = ([-np.inf, -np.inf, -np.inf, 1e-12], [np.inf, np.inf, np.inf, np.inf])
     par, cov = optimize.curve_fit(f, x, y, p0=p0, bounds=limites, maxfev=50000)
     gl = len(y) - 4
+    try:
+        cov = _cov_hessiana_observada(f, x, y, par, gl)
+    except np.linalg.LinAlgError:
+        pass
     rmse = float(np.sqrt(np.sum((y - f(x, *par)) ** 2) / gl))
     nomes = ["b", "c", "d", "e"]
     ep, ic = _ic(par, cov, nomes, gl, alfa)

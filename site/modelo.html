@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{TÍTULO CURTO}}</title>
+<!--
+  Modelo editorial de site-relatório (skill relatorio-site-ensaio). Autocontido: CSS, JS e dados inline.
+  Camadas de leitura: capa (30 s) → em 1 minuto → seções-história → "Como sabemos" (estatística completa) → apêndice.
+  Gráficos são desenhados a partir do JSON em <script id="dados">: troque os dados de exemplo e apague "_exemplo".
+-->
+<style>
+:root{
+  color-scheme: light dark;
+  --fundo:light-dark(#FBFAF6,#0E1411); --papel:light-dark(#FFFFFF,#151D18); --papel-2:light-dark(#F2F4EF,#1B241E);
+  --tinta:light-dark(#16201A,#E7EDE9); --tinta-2:light-dark(#3A4840,#C2CDC6); --suave:light-dark(#5F6C64,#93A198);
+  --linha:light-dark(#E2E5DF,#27312B); --campo:#0F3A29; --campo-2:#16503A; --sobre-campo:#FFFFFF; --sobre-campo-2:#CFE4D7;
+  --canola:#F6C90E; --canola-tinta:light-dark(#6B4F00,#F6C90E);
+  --pos:light-dark(#1E7A52,#46B985); --neg:light-dark(#B83227,#EB7468); --neutro:light-dark(#8F938B,#7D827B);
+  --s1:light-dark(#2A78D6,#4C94EA); --s2:light-dark(#E2622C,#F07A47); --s3:light-dark(#169C6C,#2DBB88);
+  --s4:light-dark(#6250D6,#9085E9); --s5:light-dark(#D45D8C,#E87BA4); --s6:light-dark(#C98A00,#EDA100);
+  --p001:light-dark(#0F3A29,#3FA672); --p01:light-dark(#2F7D55,#2B7A52); --p05:light-dark(#BFE0C9,#24513A); --pns:light-dark(#F1F1EC,#1C2420);
+  --display:"Archivo","Inter","Helvetica Neue",Arial,sans-serif;
+  --ui:"Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --prosa:"Source Serif 4","Charter","Iowan Old Style","Georgia",serif;
+  --raio:16px; --medida:68ch; --largo:1120px;
+}
+:root[data-tema="claro"]{color-scheme:light} :root[data-tema="escuro"]{color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:17px/1.6 var(--ui);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.largo{max-width:var(--largo);margin:0 auto;padding:0 28px}
+.coluna{max-width:calc(var(--medida) + 56px);margin:0 auto;padding:0 28px}
+.prosa p{font:19px/1.7 var(--prosa);color:var(--tinta-2);margin:0 0 1.1em}
+.prosa p strong{color:var(--tinta)}
+.num{font-weight:700;color:var(--tinta);white-space:nowrap}
+.ic{color:var(--suave);font-weight:400;white-space:nowrap}
+
+/* ---------- barra de progresso e controles ---------- */
+.progresso{position:fixed;top:0;left:0;height:3px;width:0;background:var(--canola);z-index:30}
+.pular{position:absolute;left:-999px;top:8px;background:var(--papel);color:var(--tinta);padding:8px 12px;border-radius:8px;z-index:50}.pular:focus{left:8px}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+
+/* ---------- capa ---------- */
+.capa{background:var(--campo);color:var(--sobre-campo);padding:64px 0 56px;position:relative;overflow:hidden}
+.capa::after{content:"";position:absolute;inset:auto -10% -40% auto;width:60%;aspect-ratio:1;background:radial-gradient(circle,rgba(246,201,14,.16),transparent 65%);pointer-events:none}
+.chapeu{font:600 13px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--canola)}
+.capa h1{font:800 clamp(28px,4.2vw,50px)/1.06 var(--display);letter-spacing:-.02em;margin:14px 0 18px;max-width:20ch}
+.linha-fina{font:20px/1.55 var(--prosa);color:var(--sobre-campo-2);max-width:56ch;margin:0}
+.assinatura{font-size:14px;color:var(--sobre-campo-2);margin-top:18px;opacity:.85}
+.capa-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:40px;align-items:center}
+.capa-grafico{background:var(--papel);color:var(--tinta);border-radius:var(--raio);padding:20px 22px 14px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.capa-grafico h2{font:700 17px/1.3 var(--ui);margin:0 0 2px}
+.capa-grafico .sub{font-size:13px;color:var(--suave);margin:0 0 6px}
+.numeros{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-top:40px}
+.numero{border-top:1px solid rgba(255,255,255,.35);padding:14px 4px 0}
+.numero b{display:block;font:800 clamp(28px,3vw,38px)/1.05 var(--display);letter-spacing:-.01em}
+.numero span{display:block;font-size:14px;line-height:1.45;color:var(--sobre-campo-2);margin-top:6px}
+
+/* ---------- navegação ---------- */
+nav.indice{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--fundo) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--linha)}
+nav.indice .largo{display:flex;align-items:center;justify-content:space-between;gap:18px;padding-top:10px;padding-bottom:10px;font:600 14px var(--ui)}
+.links{display:flex;gap:22px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;min-width:0}
+.acoes-nav{display:flex;gap:6px;flex:none}
+.acoes-nav button{font:600 12.5px var(--ui);border:1px solid var(--linha);background:var(--papel);color:var(--tinta-2);border-radius:999px;padding:6px 12px;cursor:pointer}
+nav.indice a{text-decoration:none;color:var(--suave)} nav.indice a.ativo,nav.indice a:hover{color:var(--tinta)}
+
+/* ---------- em 1 minuto ---------- */
+.minuto{padding:56px 0 24px}
+.minuto h2{font:700 13px var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--suave);margin:0 0 18px}
+.cartoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.cartao-achado{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:22px;text-decoration:none;display:flex;flex-direction:column;gap:10px;transition:transform .2s,box-shadow .2s}
+.cartao-achado:hover{transform:translateY(-3px);box-shadow:0 12px 30px rgba(0,0,0,.08)}
+.cartao-achado b{font:800 30px/1 var(--display);color:var(--tinta)}
+.cartao-achado p{margin:0;font:17px/1.5 var(--prosa);color:var(--tinta-2)}
+.cartao-achado small{margin-top:auto;font:600 13px var(--ui);color:var(--suave)}
+
+/* ---------- seções-história ---------- */
+section.historia{padding:72px 0 24px}
+.secao-cab{margin-bottom:22px}
+.secao-cab .chapeu{color:var(--canola-tinta)}
+.secao-cab h2{font:800 clamp(28px,3.4vw,40px)/1.12 var(--display);letter-spacing:-.015em;margin:8px 0 0;max-width:24ch}
+
+/* ---------- figura ---------- */
+figure.figura{margin:34px auto;max-width:var(--largo);padding:0 28px}
+.figura-corpo{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);padding:24px 26px 18px;position:relative}
+.figura h3{font:700 20px/1.3 var(--ui);margin:0 0 4px;max-width:60ch}
+.figura .sub{font-size:14px;color:var(--suave);margin:0 0 12px}
+.legenda-serie{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--tinta-2);margin:4px 0 6px}
+.legenda-serie i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:0}
+.btn-ler{position:absolute;top:18px;right:18px;font:600 12px var(--ui);border:1px solid var(--linha);background:var(--papel-2);color:var(--tinta-2);border-radius:999px;padding:5px 11px;cursor:pointer}
+.como-ler{display:none;margin:4px 0 10px;padding:12px 14px;border-radius:10px;background:var(--papel-2);font-size:15px;color:var(--tinta-2)}
+.figura.lendo .como-ler{display:block}
+figure figcaption{font-size:13.5px;color:var(--suave);margin-top:10px;line-height:1.5}
+.grafico svg{display:block;width:100%;height:auto;overflow:visible}
+.grafico text{font-family:var(--ui);fill:var(--tinta-2)}
+.grafico .eixo line,.grafico .grade line{stroke:var(--linha)} .grafico .zero{stroke:var(--tinta);stroke-width:1.2}
+.grafico .rotulo-grupo{font-weight:700;fill:var(--tinta)} .grafico .valor{font-weight:600}
+.grafico .forte{font-weight:800;fill:var(--tinta)}
+.grafico [data-tip]{cursor:pointer}
+.dica{position:fixed;pointer-events:none;background:var(--tinta);color:var(--fundo);font:13px/1.45 var(--ui);padding:8px 10px;border-radius:8px;max-width:280px;opacity:0;transition:opacity .12s;z-index:40}
+
+/* animação de entrada: só em gráficos fora da tela na carga, e nunca com prefers-reduced-motion */
+.anima .ic-linha{stroke-dasharray:var(--l,600);stroke-dashoffset:var(--l,600);transition:stroke-dashoffset .9s ease}
+.anima .ponto,.anima .valor{opacity:0;transition:opacity .5s ease .5s}
+.anima .barra{transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.anima .barra-v{transform:scaleY(0);transition:transform .8s cubic-bezier(.2,.7,.2,1)}
+.anima .traco{stroke-dasharray:var(--l,2000);stroke-dashoffset:var(--l,2000);transition:stroke-dashoffset 1.4s ease}
+.anima.visivel .ic-linha,.anima.visivel .traco{stroke-dashoffset:0} .anima.visivel .ponto,.anima.visivel .valor{opacity:1}
+.anima.visivel .barra{transform:scaleX(1)} .anima.visivel .barra-v{transform:scaleY(1)}
+@media (prefers-reduced-motion:reduce){.anima *{transition:none!important;stroke-dashoffset:0!important;opacity:1!important;transform:none!important}}
+
+/* ---------- pódio ---------- */
+.podio{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:end;gap:14px;max-width:760px;margin:10px auto 0}
+.degrau{text-align:center}
+.degrau .bloco{border-radius:12px 12px 0 0;background:var(--campo);color:var(--sobre-campo);padding:14px 10px;transform-origin:bottom}
+.podio.anima .bloco{transform:scaleY(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)} .podio.anima.visivel .bloco{transform:scaleY(1)}
+.degrau:nth-child(1) .bloco{height:130px} .degrau:nth-child(2) .bloco{height:175px;background:var(--campo-2)} .degrau:nth-child(3) .bloco{height:100px}
+.degrau .pos{font:800 34px var(--display);color:var(--canola)}
+.degrau .nome{font:700 16px/1.3 var(--ui);margin:0 0 4px} .degrau .det{font-size:13px;color:var(--suave)}
+
+/* ---------- Como sabemos, tabelas, avisos ---------- */
+details.sabemos{max-width:calc(var(--medida) + 56px);margin:18px auto;padding:0 28px}
+details.sabemos>summary{list-style:none;cursor:pointer;font:600 15px var(--ui);color:var(--tinta-2);padding:12px 16px;border:1px dashed var(--linha);border-radius:12px;background:var(--papel)}
+details.sabemos>summary::before{content:"＋  "} details.sabemos[open]>summary::before{content:"－  "}
+details.sabemos>.dentro{padding:14px 4px 4px;font-size:15.5px;color:var(--tinta-2)}
+.tabela{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{padding:9px 12px;border-bottom:1px solid var(--linha);text-align:right} th:first-child,td:first-child{text-align:left}
+thead th{font:700 12px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--suave);border-bottom:2px solid var(--tinta)}
+td.p001{background:var(--p001);color:#fff;font-weight:700} td.p01{background:var(--p01);color:#fff} td.p05{background:var(--p05)} td.pns{background:var(--pns);color:var(--suave)}
+caption{caption-side:bottom;text-align:left;color:var(--suave);font-size:13px;padding-top:8px}
+.aviso{border-left:4px solid var(--canola);background:var(--papel);border-radius:0 12px 12px 0;padding:14px 18px;margin:16px 0;font-size:16px}
+.aviso.alerta{border-color:var(--neg)} .aviso b{display:block;margin-bottom:2px}
+dl.ficha{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:10px 22px;margin:0;font-size:16px}
+dl.ficha dt{color:var(--suave)} dl.ficha dd{margin:0}
+.etq{display:inline-block;font:700 11px var(--ui);border-radius:20px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.etq.planilha{background:light-dark(#E3EEF8,#1B2B42);color:light-dark(#1D4E7A,#9CC3F0)} .etq.equipe{background:light-dark(#EFE6F6,#2C2240);color:light-dark(#5B2E7A,#C9A9E6)}
+.etq.calculado{background:light-dark(#E2F1E7,#1E3A2B);color:light-dark(#1F5C3F,#9AD8B5)} .etq.confirmar{background:light-dark(#FBEFD9,#3A2C10);color:light-dark(#7A4D06,#F0C36A)}
+dfn{font-style:normal;border-bottom:1px dotted var(--suave);cursor:help}
+
+footer{padding:48px 0 70px;color:var(--suave);font-size:14px;border-top:1px solid var(--linha);margin-top:60px}
+.baixar{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font:600 12.5px var(--ui)}
+.baixar button{background:none;border:0;padding:0;color:var(--suave);text-decoration:underline;cursor:pointer;font:inherit}
+dl.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 14px}dl.meta dt{color:var(--suave)}dl.meta dd{margin:0;color:var(--tinta-2)}
+
+@media (max-width:900px){.capa-grade{grid-template-columns:1fr}.capa h1{max-width:none}}
+@media (max-width:640px){
+  body{font-size:16px}.largo,.coluna,figure.figura,details.sabemos{padding:0 16px}
+  .prosa p{font-size:18px}.figura-corpo{padding:18px 14px 14px}.btn-ler{position:static;margin:6px 0}
+  dl.ficha{grid-template-columns:1fr}.capa{padding:44px 0 40px}.acoes-nav .rotulo-btn{display:none}
+}
+
+/* ---------- impressão / PDF ---------- */
+@page{size:A4;margin:14mm 13mm 16mm}
+@media print{
+  :root{color-scheme:light!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{background:#fff;font-size:10.5pt}
+  .progresso,nav.indice,.btn-ler,.dica,.baixar,.pular{display:none!important}
+  .capa{padding:22px 0}.capa::after{display:none}
+  .largo,.coluna,figure.figura,details.sabemos{max-width:none;padding:0}
+  .prosa p{font-size:11pt}
+  section.historia{padding:18px 0 0}
+  .figura .como-ler{display:block}
+  details.sabemos>summary::before{content:""}
+  h2,h3,.secao-cab{break-after:avoid} figure.figura,.cartao-achado,.aviso,tr,.podio{break-inside:avoid}
+  .anima *,.degrau .bloco{transition:none!important;stroke-dashoffset:0!important;opacity:1!important;transform:none!important}
+  .cartao-achado:hover{transform:none;box-shadow:none}
+}
+</style>
+</head>
+<body>
+<a class="pular" href="#minuto">Pular para o conteúdo</a>
+<div class="progresso" id="progresso"></div>
+
+<!-- ===================== CAPA: achado + gráfico do achado + números ===================== -->
+<header class="capa"><div class="largo">
+  <div class="capa-grade">
+    <div>
+      <div class="chapeu">{{Projeto · local · ensaios}}</div>
+      <h1>{{O achado em até 12 palavras, sem números}}</h1>
+      <p class="linha-fina">{{Uma ou duas frases: o que foi testado e o que isso muda. Sem IC nem p aqui.}}</p>
+      <div class="assinatura">{{Autor · para quem · data · versão}}</div>
+    </div>
+    <div class="capa-grafico">
+      <h2>{{Título-afirmação do gráfico principal}}</h2>
+      <p class="sub">{{O que é cada marca, em uma linha}}</p>
+      <div class="grafico" id="g-capa"></div>
+    </div>
+  </div>
+  <div class="numeros">
+    <div class="numero"><b>{{69–95%}}</b><span>{{o que o número significa, em uma linha}}</span></div>
+    <div class="numero"><b>{{+1,8}}</b><span>{{...}}</span></div>
+    <div class="numero"><b>{{585 vasos}}</b><span>{{...}}</span></div>
+  </div>
+</div></header>
+
+<nav class="indice" aria-label="Seções"><div class="largo">
+  <div class="links"><a href="#minuto">Em 1 minuto</a><a href="#s1">{{Seção 1}}</a><a href="#s2">{{Seção 2}}</a><a href="#ensaio">O ensaio</a>
+  <a href="#atencao">Atenção</a><a href="#metodos">Métodos</a><a href="#glossario">Glossário</a></div>
+  <div class="acoes-nav"><button id="tema" type="button" aria-label="Alternar tema claro e escuro">◐<span class="rotulo-btn"> Tema</span></button><button id="copiar" type="button" aria-label="Copiar link">⧉<span class="rotulo-btn"> Link</span></button><button type="button" onclick="window.print()" aria-label="Salvar em PDF">⤓<span class="rotulo-btn"> PDF</span></button></div>
+</div></nav>
+
+<main>
+<!-- ===================== EM 1 MINUTO: 3 achados, uma frase cada ===================== -->
+<section class="minuto largo" id="minuto">
+  <h2>Em 1 minuto</h2>
+  <div class="cartoes">
+    <a class="cartao-achado" href="#s1"><b>{{+154%}}</b><p>{{Achado 1 em uma frase de até 25 palavras.}}</p><small>Ver a seção →</small></a>
+    <a class="cartao-achado" href="#s2"><b>{{0}}</b><p>{{Achado 2.}}</p><small>Ver a seção →</small></a>
+    <a class="cartao-achado" href="#atencao"><b>{{!}}</b><p>{{O principal limite do ensaio.}}</p><small>Ver pontos de atenção →</small></a>
+  </div>
+</section>
+
+<!-- ===================== SEÇÃO-HISTÓRIA: chapéu + título-afirmação + prosa curta + figura + Como sabemos ===================== -->
+<section class="historia" id="s1">
+  <div class="coluna secao-cab"><div class="chapeu">{{01 · Variável}}</div><h2>{{Título-afirmação da seção}}</h2></div>
+  <div class="coluna prosa">
+    <p>{{2 a 3 parágrafos curtos. Números no texto como <span class="num">+1,8 SPAD</span> <span class="ic">(IC95% 0,8 a 2,8)</span>; p só em "Como sabemos".}}</p>
+  </div>
+  <figure class="figura lendo-off" id="fig-1"><div class="figura-corpo">
+    <button class="btn-ler" type="button">Como ler</button>
+    <h3>{{Figura 1. Título-afirmação com o número principal}}</h3>
+    <p class="sub">{{Variável e unidade · método do intervalo}}</p>
+    <div class="como-ler">{{Eixos, o que é cada marca, o que significa a cor e cruzar a linha de referência.}}</div>
+    <div class="grafico" id="g-1"></div>
+    <figcaption>{{Legenda que se sustenta sozinha: n, teste, o que é ponto cheio/vazio.}}</figcaption>
+  </div></figure>
+  <details class="sabemos"><summary>Como sabemos: estatística desta seção</summary><div class="dentro">
+    <p>{{Modelo, erro de cada teste, F, p, GL, correção. Tabela se precisar.}}</p>
+  </div></details>
+</section>
+
+<section class="historia" id="s2">
+  <div class="coluna secao-cab"><div class="chapeu">{{02 · Ao longo do ciclo}}</div><h2>{{Título-afirmação}}</h2></div>
+  <div class="coluna prosa"><p>{{...}}</p></div>
+  <figure class="figura" id="fig-2"><div class="figura-corpo">
+    <button class="btn-ler" type="button">Como ler</button>
+    <h3>{{Figura 2. ...}}</h3><p class="sub">{{...}}</p>
+    <div class="como-ler">{{...}}</div>
+    <div class="grafico" id="g-2"></div>
+    <figcaption>{{...}}</figcaption>
+  </div></figure>
+  <figure class="figura" id="fig-3"><div class="figura-corpo">
+    <button class="btn-ler" type="button">Como ler</button>
+    <h3>{{Figura 3. Incremento em relação ao controle}}</h3><p class="sub">{{...}}</p>
+    <div class="como-ler">{{Cada barra é a variação em relação ao controle (linha = 0%). A linha preta é o IC95%: se cruza o zero, a diferença não foi detectada. Barras claras = não distinguíveis do controle.}}</div>
+    <div class="grafico" id="g-3"></div>
+    <figcaption>{{...}}</figcaption>
+  </div></figure>
+  <div class="coluna"><h3 style="font:700 20px var(--ui);margin:40px 0 0">{{Pódio — com incerteza}}</h3></div>
+  <div class="largo"><div class="podio anima-podio" id="g-podio"></div></div>
+</section>
+
+<!-- ===================== O ENSAIO ===================== -->
+<section class="historia" id="ensaio">
+  <div class="coluna secao-cab"><div class="chapeu">O ensaio</div><h2>{{Como foi montado}}</h2></div>
+  <div class="coluna">
+    <dl class="ficha">
+      <dt>Delineamento</dt><dd>{{...}} <span class="etq equipe">Equipe</span></dd>
+      <dt>Unidade experimental</dt><dd>{{...}} <span class="etq planilha">Planilha</span></dd>
+      <dt>Parcelas sem dado</dt><dd>{{...}} <span class="etq calculado">Calculado</span></dd>
+      <dt>Croqui</dt><dd>{{...}} <span class="etq confirmar">A confirmar</span></dd>
+    </dl>
+    <div class="tabela"><table>
+      <thead><tr><th>Variável</th><th>{{Efeito A}}</th><th>{{Efeito B}}</th><th>A × B</th><th>CV</th></tr></thead>
+      <tbody><tr><td>{{SPAD}}</td><td class="p001">&lt; 0,001</td><td class="p05">0,03</td><td class="pns">0,61</td><td>{{8%}}</td></tr></tbody>
+      <caption>p da análise de variância: verde-escuro &lt; 0,001; verde 0,001–0,01; verde-claro 0,01–0,05; cinza ≥ 0,05 (não detectado).</caption>
+    </table></div>
+  </div>
+</section>
+
+<section class="historia" id="atencao">
+  <div class="coluna secao-cab"><div class="chapeu">Atenção</div><h2>{{O que limita a leitura}}</h2></div>
+  <div class="coluna">
+    <div class="aviso alerta"><b>{{Fato}}</b>{{Consequência e o que fazer.}}</div>
+    <div class="aviso"><b>{{Fato}}</b>{{...}}</div>
+  </div>
+</section>
+
+<section class="historia" id="metodos">
+  <div class="coluna secao-cab"><div class="chapeu">Métodos</div><h2>Como a análise foi feita</h2></div>
+  <div class="coluna prosa"><p>{{Parágrafo de métodos gerado pela análise.}}</p></div>
+  <details class="sabemos"><summary>Diagnóstico dos resíduos e teste visual (lineup)</summary><div class="dentro">{{...}}</div></details>
+</section>
+
+<section class="historia" id="glossario">
+  <div class="coluna secao-cab"><div class="chapeu">Glossário</div><h2>Termos usados</h2></div>
+  <div class="coluna"><dl class="ficha">
+    <dt>IC95%</dt><dd>Faixa de valores do efeito compatíveis com os dados.</dd>
+    <dt>p</dt><dd>Quão surpreendentes seriam os dados se o tratamento não fizesse nada. Não mede o tamanho do efeito.</dd>
+  </dl></div>
+</section>
+</main>
+
+<footer><div class="largo">
+  <dl class="meta">
+    <dt>Autoria</dt><dd>{{Nome · instituição}}</dd>
+    <dt>Versão</dt><dd>{{v3 · atualizada em 28/11/2026}}</dd>
+    <dt>Situação</dt><dd>{{Rascunho para revisão / Revisado por ... em ...}}</dd>
+    <dt>Análise</dt><dd>agrostat {{versão}} (commit {{SHA}}) · scripts e dados: {{onde estão; publicar dados só com autorização}}</dd>
+  </dl>
+  <details><summary>Histórico de versões</summary><ul>
+    <li>{{v3 · data · o que mudou}}</li>
+  </ul></details>
+</div></footer>
+<div class="dica" id="dica"></div>
+
+<!-- ===================== DADOS DOS GRÁFICOS (substitua o exemplo e apague "_exemplo") ===================== -->
+<script type="application/json" id="dados">
+{
+  "_exemplo": true,
+  "graficos": {
+    "g-capa": {"tipo": "forest", "eixo": "diferença em unidades SPAD (IC95%)", "esq": "← TSB maior", "dir": "microrganismos maior →",
+      "grupos": [
+        {"nome": "Solstice", "cor": "s1", "linhas": [{"r": "EXP 16", "est": 3.5, "li": 1.8, "ls": 5.2, "p": 0.001}, {"r": "EXP 17", "est": -1.1, "li": -3.2, "ls": 1.1, "p": 0.31}, {"r": "EXP 18", "est": -1.0, "li": -3.3, "ls": 1.3, "p": 0.40}]},
+        {"nome": "Trifecta", "cor": "s2", "linhas": [{"r": "EXP 16", "est": 0.7, "li": -1.0, "ls": 2.4, "p": 0.42}, {"r": "EXP 17", "est": -0.2, "li": -2.2, "ls": 1.8, "p": 0.85}, {"r": "EXP 18", "est": -5.2, "li": -7.5, "ls": -2.9, "p": 0.0001}]},
+        {"nome": "Continuum", "cor": "s3", "linhas": [{"r": "EXP 16", "est": 1.1, "li": -0.6, "ls": 2.8, "p": 0.20}, {"r": "EXP 17", "est": -1.1, "li": -3.0, "ls": 0.9, "p": 0.28}, {"r": "EXP 18", "est": -0.9, "li": -3.2, "ls": 1.4, "p": 0.44}]}]},
+    "g-1": {"tipo": "forest", "eixo": "diferença em unidades SPAD (IC95%)", "esq": "← TSB maior", "dir": "microrganismos maior →",
+      "grupos": [{"nome": "EXP 16", "cor": "s1", "linhas": [{"r": "PILZER", "est": 2.6, "li": 0.4, "ls": 4.8, "p": 0.02}, {"r": "AURAS", "est": 2.0, "li": -0.2, "ls": 4.2, "p": 0.058}, {"r": "BIOMAPHOS", "est": 2.0, "li": -0.1, "ls": 4.1, "p": 0.054}]}]},
+    "g-2": {"tipo": "linhas", "eixoX": "dias após a semeadura", "eixoY": "índice SPAD",
+      "faixas": [{"de": 30, "ate": 45, "rotulo": "aplicações", "cor": "canola"}, {"de": 45, "ate": 84, "rotulo": "déficit hídrico", "cor": "neg"}],
+      "series": [{"nome": "Solstice", "cor": "s1", "x": [21, 28, 35, 42, 49, 56, 63, 70, 77, 84], "y": [38, 40, 42, 43, 44, 44.5, 45, 44, 43, 42], "li": [37, 39, 41, 42, 43, 43.4, 43.9, 42.8, 41.7, 40.6], "ls": [39, 41, 43, 44, 45, 45.6, 46.1, 45.2, 44.3, 43.4]},
+                 {"nome": "Trifecta", "cor": "s2", "x": [21, 28, 35, 42, 49, 56, 63, 70, 77, 84], "y": [36, 37, 38.5, 39, 40, 40.5, 40, 39, 38, 37], "li": [35, 36, 37.5, 38, 39, 39.4, 38.9, 37.8, 36.7, 35.6], "ls": [37, 38, 39.5, 40, 41, 41.6, 41.1, 40.2, 39.3, 38.4]},
+                 {"nome": "Continuum", "cor": "s3", "x": [21, 28, 35, 42, 49, 56, 63, 70, 77, 84], "y": [40, 42, 44, 45.5, 46, 46.5, 47, 46.5, 45.5, 44.5], "li": [39, 41, 43, 44.5, 45, 45.4, 45.9, 45.3, 44.2, 43.1], "ls": [41, 43, 45, 46.5, 47, 47.6, 48.1, 47.7, 46.8, 45.9]}]},
+    "g-3": {"tipo": "incremento", "eixo": "variação em relação ao CTRL (%)", "controle": "CTRL",
+      "linhas": [{"r": "AMNE", "est": 28, "li": -47, "ls": 308, "p": 0.855}, {"r": "AVNE", "est": 91, "li": -2, "ls": 489, "p": 0.059}, {"r": "AVSE", "est": 154, "li": 38, "ls": 675, "p": 0.001}, {"r": "PC2", "est": 71, "li": -16, "ls": 429, "p": 0.188}]},
+    "g-podio": {"tipo": "podio", "itens": [{"nome": "MBIA 1.17-H2", "det": "+1,27 SPAD (IC95% −0,9 a 3,4)"}, {"nome": "CNPAE 84-E2", "det": "+1,10 SPAD (IC95% −1,1 a 3,3)"}, {"nome": "BIOENZI B570A", "det": "+0,95 SPAD (IC95% −1,2 a 3,1)"}],
+      "nota": "Nenhum se separou do TSB: a ordem do pódio pode mudar com outro ensaio."}
+  }
+}
+</script>
+<script>
+(() => {
+const D = JSON.parse(document.getElementById('dados').textContent);
+const NS = 'http://www.w3.org/2000/svg', css = n => `var(--${n})`;
+const fmt = (v, c = 1) => v.toLocaleString('pt-BR', {minimumFractionDigits: c, maximumFractionDigits: c});
+const sinal = (v, c = 1) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v), c);
+const fmtp = p => p < 0.001 ? 'p < 0,001' : 'p = ' + fmt(p, 3);
+const el = (tag, a = {}, pai, txt) => { const e = document.createElementNS(NS, tag);
+  for (const k in a) e.setAttribute(k, a[k]); if (txt !== undefined) e.textContent = txt; if (pai) pai.appendChild(e); return e; };
+const largura = a => Math.max(330, Math.min(860, a.clientWidth || 760)), estreito = W => W < 520;
+const esc = (d0, d1, r0, r1) => v => r0 + (v - d0) / (d1 - d0) * (r1 - r0);
+const marcas = (a, b, n = 6) => { const passo = [1, 2, 2.5, 5, 10].map(m => m * 10 ** Math.floor(Math.log10((b - a) / n)))
+  .find(s => (b - a) / s <= n); const out = []; for (let v = Math.ceil(a / passo) * passo; v <= b + 1e-9; v += passo) out.push(+v.toFixed(10)); return out; };
+const distingue = l => l.p !== undefined ? l.p < (D.alfa || 0.05) : (l.li > 0 || l.ls < 0);
+const dica = document.getElementById('dica');
+const comDica = (n, txt) => { n.setAttribute('data-tip', txt); n.setAttribute('tabindex', '0'); el('title', {}, n, txt.replace(/<[^>]+>/g, ' ')); };
+document.addEventListener('pointermove', e => { const t = e.target.closest && e.target.closest('[data-tip]');
+  if (!t) { dica.style.opacity = 0; return; } dica.innerHTML = t.getAttribute('data-tip'); dica.style.opacity = 1;
+  dica.style.left = Math.min(e.clientX + 14, innerWidth - 290) + 'px'; dica.style.top = (e.clientY + 14) + 'px'; });
+
+function forest(alvo, g, incremento = false) {
+  const linhas = incremento ? [{nome: '', cor: 's1', linhas: g.linhas}] : g.grupos;
+  const n = linhas.reduce((s, x) => s + x.linhas.length + (x.nome ? 1 : 0), 0);
+  const W = largura(alvo), e = estreito(W), esqW = incremento ? (e ? 64 : 90) : (e ? 104 : 170), dirW = e ? 58 : 70, topo = 30, h = e ? 28 : 26, H = topo + n * h + 44;
+  const todos = linhas.flatMap(x => x.linhas); let lo = Math.min(0, ...todos.map(l => l.li)), hi = Math.max(0, ...todos.map(l => l.ls));
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const x = esc(lo, hi, esqW, W - dirW), svg = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img'}, alvo);
+  const grade = el('g', {class: 'grade'}, svg);
+  marcas(lo, hi, e ? 4 : 6).forEach(v => { el('line', {x1: x(v), x2: x(v), y1: topo - 6, y2: H - 38}, grade);
+    el('text', {x: x(v), y: H - 22, 'text-anchor': 'middle', 'font-size': 12}, svg, sinal(v, 0) + (incremento ? '%' : '')); });
+  el('line', {class: 'zero', x1: x(0), x2: x(0), y1: topo - 10, y2: H - 38}, svg);
+  if (g.esq && !e) el('text', {x: x(0) - 8, y: topo - 14, 'text-anchor': 'end', 'font-size': 12}, svg, g.esq);
+  if (g.dir && !e) el('text', {x: x(0) + 8, y: topo - 14, 'font-size': 12}, svg, g.dir);
+  el('text', {x: (esqW + W - dirW) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 12.5}, svg, g.eixo || '');
+  let y = topo + 6;
+  linhas.forEach(gr => {
+    if (gr.nome) { el('text', {x: 0, y: y + 13, class: 'rotulo-grupo', 'font-size': 14}, svg, gr.nome); y += h; }
+    gr.linhas.forEach(l => {
+      const cy = y + h / 2 - 4, cor = css(l.cor || gr.cor || 's1'), forte = distingue(l), c = incremento ? 0 : 1;
+      el('text', {x: incremento ? 0 : (e ? 38 : 76), y: cy + 4.5, 'font-size': 13}, svg, l.r);
+      if (incremento) { const b = el('rect', {class: 'barra', x: Math.min(x(0), x(l.est)), y: cy - 8, width: Math.abs(x(l.est) - x(0)), height: 16, rx: 3,
+          fill: forte ? css('pos') : css('neutro'), 'fill-opacity': forte ? 0.9 : 0.35}, svg); b.style.transformOrigin = `${x(0)}px ${cy}px`; }
+      const ic = el('line', {class: 'ic-linha', x1: x(l.li), x2: x(l.ls), y1: cy, y2: cy, stroke: incremento ? css('tinta') : cor, 'stroke-width': 2.4, 'stroke-linecap': 'round'}, svg);
+      ic.style.setProperty('--l', Math.abs(x(l.ls) - x(l.li)) + 1);
+      const pt = el('circle', {class: 'ponto', cx: x(l.est), cy, r: incremento ? 4 : 6.5, fill: forte ? cor : css('papel'), stroke: cor, 'stroke-width': 2.2}, svg);
+      comDica(pt, `<b>${gr.nome ? gr.nome + ' · ' : ''}${l.r}</b><br>${sinal(l.est, c)}${incremento ? '%' : ''} (IC95% ${sinal(l.li, c)} a ${sinal(l.ls, c)})${l.p !== undefined ? '<br>' + fmtp(l.p) : ''}`);
+      el('text', {class: 'valor' + (forte ? ' forte' : ''), x: W - dirW + 12, y: cy + 4.5, 'font-size': 13}, svg, sinal(l.est, c) + (incremento ? '%' : '') + (forte ? ' *' : ''));
+      y += h; });
+  });
+  return svg;
+}
+
+function linhas(alvo, g) {
+  const W = largura(alvo), H = estreito(W) ? 300 : 340, m = {e: 52, d: estreito(W) ? 78 : 110, t: 16, b: 44}, xs = g.series.flatMap(s => s.x), ys = g.series.flatMap(s => [...(s.li || s.y), ...(s.ls || s.y)]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.floor(Math.min(...ys)), y1 = Math.ceil(Math.max(...ys));
+  const x = esc(x0, x1, m.e, W - m.d), y = esc(y0, y1, H - m.b, m.t), svg = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img'}, alvo);
+  (g.faixas || []).forEach(f => { el('rect', {x: x(Math.max(f.de, x0)), y: m.t, width: x(Math.min(f.ate, x1)) - x(Math.max(f.de, x0)), height: H - m.b - m.t, fill: css(f.cor), 'fill-opacity': 0.06}, svg);
+    el('text', {x: x(Math.max(f.de, x0)) + 6, y: m.t + 14, 'font-size': 12}, svg, f.rotulo); });
+  const grade = el('g', {class: 'grade'}, svg);
+  marcas(y0, y1, 5).forEach(v => { el('line', {x1: m.e, x2: W - m.d, y1: y(v), y2: y(v)}, grade); el('text', {x: m.e - 8, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 12}, svg, fmt(v, 0)); });
+  marcas(x0, x1, estreito(W) ? 5 : 8).forEach(v => el('text', {x: x(v), y: H - m.b + 18, 'text-anchor': 'middle', 'font-size': 12}, svg, fmt(v, 0)));
+  el('text', {x: (m.e + W - m.d) / 2, y: H - 4, 'text-anchor': 'middle', 'font-size': 12.5}, svg, g.eixoX || '');
+  el('text', {x: 12, y: (H - m.b) / 2, transform: `rotate(-90 12 ${(H - m.b) / 2})`, 'text-anchor': 'middle', 'font-size': 12.5}, svg, g.eixoY || '');
+  g.series.forEach(s => { const cor = css(s.cor);
+    if (s.li) el('path', {d: 'M' + s.x.map((v, i) => `${x(v)},${y(s.ls[i])}`).join('L') + 'L' + s.x.map((v, i) => `${x(v)},${y(s.li[i])}`).reverse().join('L') + 'Z', fill: cor, 'fill-opacity': 0.13}, svg);
+    const p = el('path', {class: 'traco', d: 'M' + s.x.map((v, i) => `${x(v)},${y(s.y[i])}`).join('L'), fill: 'none', stroke: cor, 'stroke-width': 2.6, 'stroke-linejoin': 'round'}, svg);
+    p.style.setProperty('--l', 2200);
+    s.x.forEach((v, i) => comDica(el('circle', {class: 'ponto', cx: x(v), cy: y(s.y[i]), r: 4, fill: cor}, svg),
+      `<b>${s.nome}</b> · ${fmt(v, 0)} ${g.eixoX || ''}<br>${fmt(s.y[i], 1)}${s.li ? ` (IC95% ${fmt(s.li[i], 1)} a ${fmt(s.ls[i], 1)})` : ''}`));
+    el('text', {class: 'valor forte', x: W - m.d + 8, y: y(s.y[s.y.length - 1]) + 4, 'font-size': 13, fill: cor}, svg, s.nome); });
+  return svg;
+}
+
+function podio(alvo, g) {
+  const ordem = [1, 0, 2];
+  ordem.forEach(i => { const it = g.itens[i]; if (!it) return; const d = document.createElement('div'); d.className = 'degrau';
+    d.innerHTML = `<p class="nome">${it.nome}</p><p class="det">${it.det || ''}</p><div class="bloco"><div class="pos">${i + 1}º</div></div>`; alvo.appendChild(d); });
+  if (g.nota) { const n = document.createElement('p'); n.style.cssText = 'grid-column:1/-1;text-align:center;font-size:14px;color:var(--suave);margin:12px 0 0'; n.textContent = g.nota; alvo.appendChild(n); }
+}
+
+const tipos = {forest: (a, g) => forest(a, g), incremento: (a, g) => forest(a, g, true), linhas, podio};
+function desenhar() {
+  for (const [id, g] of Object.entries(D.graficos || {})) { const alvo = document.getElementById(id); if (!alvo) continue;
+    alvo.innerHTML = ''; tipos[g.tipo](alvo, g);
+    if (g.tipo === 'linhas' && g.series.length > 1 && !alvo.previousElementSibling?.classList.contains('legenda-serie')) {
+      const leg = document.createElement('div'); leg.className = 'legenda-serie';
+      leg.innerHTML = g.series.map(s => `<span><i style="background:var(--${s.cor})"></i>${s.nome}</span>`).join(''); alvo.before(leg); } }
+}
+desenhar();
+const cssRaiz = getComputedStyle(document.documentElement);
+function svgAutonomo(svg) {   // SVG com cores e fontes resolvidas, para abrir fora da página
+  const c = svg.cloneNode(true), orig = svg.querySelectorAll('*'), copia = c.querySelectorAll('*');
+  orig.forEach((o, i) => { const st = getComputedStyle(o), d = copia[i];
+    ['fill', 'stroke'].forEach(a => { if (o.getAttribute(a) !== null || a === 'fill') d.setAttribute(a, st[a]); });
+    if (o.tagName === 'text') { d.setAttribute('font-family', st.fontFamily); d.setAttribute('font-weight', st.fontWeight); } });
+  c.setAttribute('xmlns', NS); const fundo = document.createElementNS(NS, 'rect');
+  fundo.setAttribute('width', '100%'); fundo.setAttribute('height', '100%'); fundo.setAttribute('fill', getComputedStyle(document.body).backgroundColor);
+  c.insertBefore(fundo, c.firstChild); return new XMLSerializer().serializeToString(c);
+}
+const baixar = (nome, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const csv = linhas => linhas.map(l => l.map(v => { const t = String(v ?? ''); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(';')).join('\n');
+function dadosCSV(g) {
+  if (g.tipo === 'linhas') return [['serie', 'x', 'y', 'li', 'ls'], ...g.series.flatMap(s => s.x.map((x, i) => [s.nome, x, s.y[i], s.li?.[i], s.ls?.[i]]))];
+  if (g.tipo === 'podio') return [['posicao', 'nome', 'detalhe'], ...g.itens.map((it, i) => [i + 1, it.nome, it.det])];
+  const grupos = g.grupos || [{nome: '', linhas: g.linhas}];
+  return [['grupo', 'nivel', 'estimativa', 'li', 'ls', 'p'], ...grupos.flatMap(gr => gr.linhas.map(l => [gr.nome, l.r, l.est, l.li, l.ls, l.p]))];
+}
+document.querySelectorAll('figure.figura').forEach(fig => {
+  const alvo = fig.querySelector('.grafico'), g = alvo && D.graficos[alvo.id], titulo = (fig.querySelector('h3')?.textContent || '').trim();
+  if (!g) return; const svg = alvo.querySelector('svg'); if (svg) svg.setAttribute('aria-label', titulo);
+  const nome = (fig.id || alvo.id), barra = document.createElement('div'); barra.className = 'baixar';
+  barra.innerHTML = '<button type="button" data-f="svg">Baixar SVG</button><button type="button" data-f="png">Baixar PNG</button><button type="button" data-f="csv">Dados (CSV)</button>';
+  barra.addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; const s = alvo.querySelector('svg');
+    if (f === 'csv') return baixar(nome + '.csv', new Blob(['\ufeff' + csv(dadosCSV(g))], {type: 'text/csv'}));
+    const texto = svgAutonomo(s); if (f === 'svg') return baixar(nome + '.svg', new Blob([texto], {type: 'image/svg+xml'}));
+    const img = new Image(), vb = s.viewBox.baseVal; img.onload = () => { const cv = document.createElement('canvas'); cv.width = vb.width * 3; cv.height = vb.height * 3;
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); cv.toBlob(b => baixar(nome + '.png', b)); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(texto); });
+  (fig.querySelector('figcaption') || fig.querySelector('.figura-corpo')).after(barra);
+});
+document.querySelectorAll('.tabela table').forEach((t, i) => { const b = document.createElement('div'); b.className = 'baixar';
+  b.innerHTML = '<button type="button">Tabela (CSV)</button>';
+  b.querySelector('button').addEventListener('click', () => baixar(`tabela-${i + 1}.csv`, new Blob(['\ufeff' + csv([...t.rows].map(r => [...r.cells].map(c => c.textContent.trim())))], {type: 'text/csv'})));
+  t.closest('.tabela').after(b); });
+document.getElementById('copiar')?.addEventListener('click', e => navigator.clipboard?.writeText(location.href).then(() => {
+  const b = e.currentTarget; b.dataset.t = b.innerHTML; b.textContent = '✓ Copiado'; setTimeout(() => b.innerHTML = b.dataset.t, 1600); }));
+let larguraAnterior = innerWidth, espera;
+addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(() => { if (Math.abs(innerWidth - larguraAnterior) > 40) { larguraAnterior = innerWidth; desenhar(); } }, 200); });
+
+const animar = !matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window;
+const obs = animar && new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visivel'); obs.unobserve(e.target); } }), {threshold: 0.25});
+document.querySelectorAll('.grafico svg, .podio').forEach(n => { if (!animar || n.getBoundingClientRect().top < innerHeight) return;
+  n.classList.add('anima'); obs.observe(n); });
+document.querySelectorAll('.btn-ler').forEach(b => b.addEventListener('click', () => b.closest('.figura').classList.toggle('lendo')));
+const raiz = document.documentElement, salvo = (() => { try { return localStorage.getItem('tema'); } catch (e) { return null; } })();
+if (salvo) raiz.dataset.tema = salvo;
+document.getElementById('tema').addEventListener('click', () => { const escuro = raiz.dataset.tema ? raiz.dataset.tema === 'escuro' : matchMedia('(prefers-color-scheme: dark)').matches;
+  raiz.dataset.tema = escuro ? 'claro' : 'escuro'; try { localStorage.setItem('tema', raiz.dataset.tema); } catch (e) {} });
+const barra = document.getElementById('progresso');
+addEventListener('scroll', () => { barra.style.width = (100 * scrollY / (document.body.scrollHeight - innerHeight)) + '%'; }, {passive: true});
+const secoes = [...document.querySelectorAll('main section[id]')], links = [...document.querySelectorAll('nav.indice a')];
+addEventListener('scroll', () => { const atual = secoes.filter(s => s.getBoundingClientRect().top < 140).pop();
+  links.forEach(a => a.classList.toggle('ativo', atual && a.getAttribute('href') === '#' + atual.id)); }, {passive: true});
+const abertos = [];
+addEventListener('beforeprint', () => { document.querySelectorAll('.anima').forEach(n => n.classList.add('visivel'));
+  document.querySelectorAll('details:not([open])').forEach(d => { d.open = true; abertos.push(d); }); });
+addEventListener('afterprint', () => { abertos.splice(0).forEach(d => d.open = false); });
+})();
+</script>
+</body>
+</html>

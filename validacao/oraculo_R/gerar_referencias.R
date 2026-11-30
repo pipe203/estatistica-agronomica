@@ -17,7 +17,7 @@ suppressPackageStartupMessages({
 })
 options(contrasts = c("contr.treatment", "contr.poly"))
 
-SHA <- "73d35b065e5cbd82fd784ef3eae6b755d5b1dfed"
+SHA <- "b6c0244549024fe44a51196105cc4714e339dbae"
 BASE <- paste0("https://raw.githubusercontent.com/pipe203/estatistica-agronomica/", SHA, "/exemplos/")
 
 ler <- function(nome) {
@@ -214,6 +214,27 @@ saida$linear_plato <- seguro({
   cf <- summary(m)$coefficients
   list(dados = d, parametros = as.list(cf[, "Estimate"]), ep = as.list(cf[, "Std. Error"]),
        gl = df.residual(m), rmse = summary(m)$sigma)
+})
+
+# ----------------------------------------------------------------------------- 9. DBC com parcelas perdidas
+saida$perdida_dbc <- seguro({
+  d <- ler("perdida_dbc.csv")
+  d$bloco <- factor(d$bloco)
+  d$tratamento <- relevel(factor(d$tratamento), ref = "Testemunha")
+  m <- lm(ms_g ~ bloco + tratamento, data = d)          # as linhas sem dado saem do ajuste
+  a2 <- Anova(m, type = 2)
+  emm <- emmeans(m, ~ tratamento)
+  set.seed(20261128)
+  g <- glht(m, linfct = mcp(tratamento = "Dunnett"))
+  s <- summary(g)
+  ci <- confint(g)
+  list(
+    anova_tipo2 = data.frame(fonte = rownames(a2), gl = a2$Df, sq = a2$`Sum Sq`, f = a2$`F value`, p = a2$`Pr(>F)`),
+    medias_ajustadas = medias_emm(emm),
+    tukey = pares_emm(emm, "tukey"),
+    dunnett = list(contraste = names(s$test$coefficients), estimativa = unname(s$test$coefficients),
+                   p = unname(s$test$pvalues), li = unname(ci$confint[, "lwr"]), ls = unname(ci$confint[, "upr"]))
+  )
 })
 
 saida$sessao <- capture.output(sessionInfo())
