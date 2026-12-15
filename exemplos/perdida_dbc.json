@@ -1,0 +1,12 @@
+{
+  "dados": "perdida_dbc.csv",
+  "delineamento": "dbc",
+  "resposta": "ms_g",
+  "tratamento": "tratamento",
+  "bloco": "bloco",
+  "controle": "Testemunha",
+  "unidade": "g planta⁻¹",
+  "rotulo": "Massa seca da parte aérea (g planta⁻¹)",
+  "unidade_experimental": "um vaso",
+  "perfil": "tcc"
+}

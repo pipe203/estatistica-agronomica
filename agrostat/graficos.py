@@ -338,3 +338,52 @@ def grafico_medias_ajustadas(ma, dados, fator: str, resposta: str, rotulo_y: str
     ax.set_xlabel(fator + (f" ({ma.contexto})" if ma.contexto else ""))
     _virgula(ax)
     return fig if arquivo is None else _salvar(fig, arquivo)
+
+
+def grafico_incremento(paineis: dict, controle: str, rotulo_y: str = "", arquivo: Optional[str] = None,
+                       alfa: float = 0.05, nota: Optional[str] = None):
+    """Incremento em relação ao controle (controle = 0%), um painel por contexto, com IC de Fieller.
+
+    paineis: {título do painel: list[Incremento]}. Barras cheias = IC exclui 0% (difere do controle); barras claras
+    = IC cruza 0% (não distinguível do controle). Rótulo com a variação; barras de erro com o IC simultâneo.
+    """
+    estilo()
+    niveis = list(dict.fromkeys(x.nivel for lst in paineis.values() for x in lst))
+    cor = {nv: PALETA[i % len(PALETA)] for i, nv in enumerate(niveis)}
+    finitos = [v for lst in paineis.values() for x in lst for v in (x.li, x.ls, x.pct) if np.isfinite(v)]
+    lo, hi = min(finitos + [0.0]), max(finitos + [0.0])
+    margem = 0.12 * (hi - lo or 1)
+    y0, y1 = lo - margem, hi + margem
+    fig, eixos = plt.subplots(1, len(paineis), figsize=(max(4.2, 2.2 + 1.1 * len(niveis)) * len(paineis), 4.4),
+                              sharey=True, squeeze=False)
+    for ax, (titulo, lst) in zip(eixos[0], paineis.items()):
+        xs = np.arange(len(lst))
+        for x, inc in zip(xs, lst):
+            cheio = inc.distinguivel
+            ax.bar(x, inc.pct, 0.62, color=cor[inc.nivel], alpha=1.0 if cheio else 0.35,
+                   edgecolor=cor[inc.nivel], linewidth=1.2, zorder=2)
+            li = inc.li if np.isfinite(inc.li) else y0
+            ls = inc.ls if np.isfinite(inc.ls) else y1
+            ax.plot([x, x], [li, ls], color="black", lw=1.1, zorder=3)
+            for lim, fin in ((li, np.isfinite(inc.li)), (ls, np.isfinite(inc.ls))):
+                ax.plot([x - 0.09, x + 0.09], [lim, lim], color="black", lw=1.1, zorder=3) if fin else \
+                    ax.annotate("", xy=(x, lim), xytext=(x, lim - np.sign(lim) * 0.06 * (y1 - y0)),
+                                arrowprops=dict(arrowstyle="->", lw=1.1))
+            txt = f"{inc.pct:+.0f}%".replace("+", "+").replace("-", "−")
+            yt = inc.pct
+            ax.annotate(txt, (x + 0.33, yt), ha="left", va="center", fontsize=8.5, fontweight="bold" if cheio else "normal",
+                        color="black" if cheio else CINZA, zorder=4)
+        ax.axhline(0, color="black", ls="--", lw=1)
+        ax.set_xticks(xs, [i.nivel for i in lst])
+        ax.set_title(titulo)
+        ax.set_xlim(-0.6, len(lst) - 0.1)
+        ax.set_ylim(y0, y1)
+        ax.grid(axis="x", visible=False)
+    eixos[0][0].set_ylabel(f"Variação em relação a {controle} (%)" + (f"\n{rotulo_y}" if rotulo_y else ""))
+    eixos[0][0].annotate(f"{controle} = 0%", xy=(0, 0), xycoords=("axes fraction", "data"), xytext=(2, 3),
+                         textcoords="offset points", fontsize=7.5, color=CINZA)
+    nota = nota or (f"Barras: IC{int(100 * (1 - alfa))}% simultâneo (Fieller com crítico de Dunnett). "
+                    "Barras claras: IC cruza 0%, não distinguível do controle.")
+    fig.text(0.5, -0.02, nota, ha="center", fontsize=7.5, color=CINZA)
+    fig.tight_layout()
+    return _salvar(fig, arquivo)

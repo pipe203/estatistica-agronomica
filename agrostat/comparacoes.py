@@ -220,3 +220,59 @@ def ortogonais(contrastes: Sequence[dict[str, float]]) -> bool:
     chaves = sorted({k for c in contrastes for k in c})
     vets = [np.array([c.get(k, 0.0) for k in chaves]) for c in contrastes]
     return all(abs(float(a @ b)) < 1e-9 for a, b in combinations(vets, 2))
+
+
+# ----------------------------------------------------------------------------- incremento em relação ao controle
+
+@dataclass
+class Incremento:
+    nivel: str
+    pct: float          # 100·(m_t / m_c − 1)
+    li: float           # limites do IC em %, por Fieller; ±inf se o IC for ilimitado
+    ls: float
+    p: Optional[float]  # p de Dunnett da diferença (None quando simultaneo=False)
+    alfa: float = 0.05
+
+    @property
+    def limitado(self) -> bool:
+        return bool(np.isfinite(self.li) and np.isfinite(self.ls))
+
+    @property
+    def distinguivel(self) -> bool:
+        """Difere do controle. Com IC limitado, equivale a excluir 0%; sem ele (controle próximo de zero, quando a
+        porcentagem perde sentido), vale a decisão do Dunnett sobre a diferença."""
+        if self.limitado:
+            return self.li > 0 or self.ls < 0
+        return self.p is not None and self.p < self.alfa
+
+
+def incremento(tm: TabelaMedias, controle: str, alfa: float = 0.05, simultaneo: bool = True) -> list[Incremento]:
+    """Variação percentual de cada nível em relação ao controle, com IC de Fieller para a razão de médias.
+
+    O gráfico de incremento (controle = 0%) comunica melhor que barras de médias, mas uma porcentagem sem IC
+    esconde que, com variância alta, +100% pode ser compatível com 0%. O IC de Fieller da razão m_t/m_c usa o QM do
+    erro da comparação: (m_t − ρ·m_c)² ≤ q²·(QM/n)·(1 + ρ²). Com simultaneo=True, q é o crítico de Dunnett: o IC
+    exclui 0% exatamente quando o teste de Dunnett da diferença é significativo, e a cobertura é conjunta.
+    Se o controle não difere de zero (m_c² ≤ q²·QM/n), o IC é ilimitado.
+    """
+    ic = tm.niveis.index(controle)
+    mc, v = float(tm.medias[ic]), tm.qm / tm.n
+    k = len(tm.niveis)
+    q = dunnett_critico(k - 1, tm.gl, alfa) if simultaneo else float(stats.t.ppf(1 - alfa / 2, tm.gl))
+    ps = {}
+    if simultaneo:
+        for par in dunnett(tm, controle, alfa).pares:
+            ps[par.a if par.b == controle else par.b] = par.p
+    out = []
+    for i, nv in enumerate(tm.niveis):
+        if i == ic:
+            continue
+        mt = float(tm.medias[i])
+        a, b, c = mc ** 2 - q ** 2 * v, -2 * mt * mc, mt ** 2 - q ** 2 * v
+        if a <= 0:
+            li, ls = -np.inf, np.inf
+        else:
+            raiz = np.sqrt(b * b - 4 * a * c)
+            li, ls = (-b - raiz) / (2 * a), (-b + raiz) / (2 * a)
+        out.append(Incremento(nv, 100 * (mt / mc - 1), 100 * (li - 1), 100 * (ls - 1), ps.get(nv), alfa))
+    return out

@@ -66,23 +66,23 @@ class Diagnostico:
     alertas: list[str] = field(default_factory=list)
 
     def resumo_grafico(self) -> str:
-        from .nucleo import fmt, fmt_p
+        from .nucleo import fmt, fmt_p, p_txt  # noqa: F401
         e = self.envelope
         txt = (f"QQ-plot com envelope simulado de 95% ({e.n_sim} simulações): {e.fora} de {e.n} resíduos fora do "
                f"envelope (até {e.limite_acaso} é compatível com o acaso) → "
                + ("normalidade aproximada adequada" if e.adequado else "afastamento da normalidade a investigar") + ". ")
         txt += ("Resíduos vs. ajustados sem padrão de funil" if not (self.funil_p < 0.05 and self.funil_rho > 0) else
                 "Resíduos vs. ajustados com indício de funil (variância cresce com a média)")
-        txt += f" (Spearman |resíduo| × ajustado: ρ = {fmt(self.funil_rho, 2)}, p = {fmt_p(self.funil_p)})."
+        txt += f" (Spearman |resíduo| × ajustado: ρ = {fmt(self.funil_rho, 2)}, {p_txt(self.funil_p)})."
         return txt
 
     def resumo_testes(self) -> str:
-        from .nucleo import fmt, fmt_p
-        partes = [f"Shapiro-Wilk nos resíduos: W = {fmt(self.shapiro_w, 3)}, p = {fmt_p(self.shapiro_p)}"]
+        from .nucleo import fmt, fmt_p, p_txt  # noqa: F401
+        partes = [f"Shapiro-Wilk nos resíduos: W = {fmt(self.shapiro_w, 3)}, {p_txt(self.shapiro_p)}"]
         if self.levene_p is not None:
-            partes.append(f"Levene (Brown-Forsythe): p = {fmt_p(self.levene_p)}")
+            partes.append(f"Levene (Brown-Forsythe): {p_txt(self.levene_p)}")
         if self.nao_aditividade_p is not None:
-            partes.append(f"não aditividade de Tukey: p = {fmt_p(self.nao_aditividade_p)}")
+            partes.append(f"não aditividade de Tukey: {p_txt(self.nao_aditividade_p)}")
         return "; ".join(partes) + "."
 
     def resumo(self) -> str:   # compatibilidade com a versão 1.0

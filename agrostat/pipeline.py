@@ -100,6 +100,8 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
         return _analisar_especial(df, cfg, saida)
     if cfg.get("covariavel"):
         return _analisar_ancova(df, cfg, saida)
+    if dl in ("dic", "dbc") and cfg.get("tratamento") and _tem_perdas(df, cfg):
+        return _analisar_perdida(df, cfg, saida)
 
     alfa = cfg.get("alfa", 0.05)
     res = _rodar_anova(df, cfg)
@@ -220,7 +222,7 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
             p_int = None
     if len(fatores) == 2 and p_int is not None and p_int < alfa:
         a, b = fatores
-        secoes.append(f"### Interação {a} × {b} significativa (p = {fmt_p(p_int)}): desdobramento\n\n"
+        secoes.append(f"### Interação {a} × {b} significativa ({p_txt(p_int)}): desdobramento\n\n"
                       "Os efeitos principais não são interpretados isoladamente.")
         arq = "figuras/interacao.png"
         qm_i, gl_i = (av.erro_combinado_subdividida(res) if "subdividida" in res.delineamento
@@ -253,7 +255,7 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
                                   f"({p_txt(x['p'])}).\n\n" + rl.tabela_medias_md(tm, None, casas, unidade, fator))
     else:
         if p_int is not None:
-            secoes.append(f"Interação {fatores[0]} × {fatores[1]} não significativa (p = {fmt_p(p_int)}): "
+            secoes.append(f"Interação {fatores[0]} × {fatores[1]} não significativa ({p_txt(p_int)}): "
                           "efeitos principais interpretados; \"não detectada\" não significa \"ausente\".")
         for fator in fatores:
             dados_f = res.info.get("dados_fatorial")
@@ -262,7 +264,7 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
                 tm.qm, tm.gl = res.erros[av.RESIDUO]
             p_f = res.linha(fator).p if fator in [ln.fonte for ln in res.linhas] else None
             if p_f is not None and p_f >= alfa and fator not in quant:
-                secoes.append(f"#### {fator}\n\nEfeito não significativo (p = {fmt_p(p_f)}).\n\n" +
+                secoes.append(f"#### {fator}\n\nEfeito não significativo ({p_txt(p_f)}).\n\n" +
                               rl.tabela_medias_md(tm, None, casas, unidade, fator))
                 continue
             tratar_fator(fator, tm, fator, fator.replace(" ", "_"), dados_sub=dados_f)
@@ -278,6 +280,42 @@ def analisar(cfg: dict, saida: str, base: str = ".") -> dict:
             frases.append(rl.frase_diferenca("A média do fatorial", f"o tratamento adicional ({res.info['adicional']})",
                                              dif, dif - t * ep, dif + t * ep, ad.mean(), unidade, ln.p, casas,
                                              variavel=variavel))
+
+    # ----- incremento em relação ao controle (todos os painéis, significativos ou não: o IC mostra)
+    ctrl = cfg.get("controle")
+    f_ctrl = next((f for f in fatores if ctrl and ctrl in set(res.dados[f].astype(str)) and f not in quant), None)
+    if f_ctrl:
+        paineis: dict[str, list] = {}
+        dados_f = res.info.get("dados_fatorial", res.dados)
+        outro = next((f for f in fatores if f != f_ctrl), None)
+        if outro and p_int is not None and p_int < alfa:
+            for x in av.desdobramento(res, f_ctrl, outro):
+                sub = dados_f[dados_f[outro] == x["nivel"]]
+                niveis = ordem_niveis(sub[f_ctrl])
+                g = sub.groupby(f_ctrl)[res.resposta]
+                tm_i = av.TabelaMedias(niveis, np.array([g.get_group(v).mean() for v in niveis]),
+                                       int(g.size().iloc[0]), x["qm_erro"], x["gl_erro"], x["erro"])
+                paineis[f"{outro} = {x['nivel']}"] = cp.incremento(tm_i, ctrl, alfa)
+        else:
+            tm_i = av.medias(res, f_ctrl, res.info.get("dados_fatorial"))
+            if "adicional" in res.info:
+                tm_i.qm, tm_i.gl = res.erros[av.RESIDUO]
+            paineis[f"Média de {outro}" if outro else f_ctrl] = cp.incremento(tm_i, ctrl, alfa)
+        arq = "figuras/incremento.png"
+        gr.grafico_incremento(paineis, ctrl, rotulo, os.path.join(saida, arq), alfa)
+        figuras.append(arq)
+        def sinal(v):
+            return ("+" if v > 0 else "−" if v < 0 else "") + fmt(abs(v), 1) + "%"
+        linhas = [[t, i.nivel, sinal(i.pct),
+                   f"{sinal(i.li)} a {sinal(i.ls)}" if np.isfinite(i.li) and np.isfinite(i.ls) else "ilimitado",
+                   fmt_p(i.p)] for t, lst in paineis.items() for i in lst]
+        secoes.append(f"### Incremento em relação a {ctrl}\n\n" +
+                      tabela_markdown(linhas, ["Contexto", f_ctrl, "Variação", f"IC{int(100 * (1 - alfa))}% simultâneo",
+                                               "p (Dunnett)"]) +
+                      f"\n\n![Incremento]({arq})\n\n*Variação = 100·(média/média de {ctrl} − 1). IC de Fieller para a "
+                      "razão de médias com o crítico de Dunnett: exclui 0% exatamente quando a diferença é "
+                      "significativa pelo Dunnett.*")
+        resultados["incremento"] = {t: [_json(i) for i in lst] for t, lst in paineis.items()}
 
     # ----- relatório
     tab_anova = rl.tabela_anova_md(res, casas, perfil)
@@ -536,6 +574,122 @@ def _analisar_ancova(df: pd.DataFrame, cfg: dict, saida: str) -> dict:
            "gl_res": res.gl_res, "medias": {f: {"niveis": m.niveis, "ajustadas": m.medias.tolist(), "ep": m.ep.tolist(),
                                                "letras": m.letras} for f, m in res.medias.items()},
            "diagnostico": diag_json(diag), "frases": frases, "figuras": figuras, "alertas": res.alertas}
+    with open(os.path.join(saida, "resultados.json"), "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=2, default=lambda o: None)
+    return out
+
+
+# ----------------------------------------------------------------------------- parcelas perdidas (DIC/DBC)
+
+def _tem_perdas(df: pd.DataFrame, cfg: dict) -> bool:
+    y = pd.to_numeric(df[cfg["resposta"]], errors="coerce")
+    if y.isna().any():
+        return True
+    trat = cfg["tratamento"]
+    if cfg["delineamento"].lower() == "dbc" and cfg.get("bloco"):
+        c = df.groupby([trat, cfg["bloco"]]).size()
+        return bool((c != 1).any() or len(c) != df[trat].nunique() * df[cfg["bloco"]].nunique())
+    return df.groupby(trat).size().nunique() > 1
+
+
+def _analisar_perdida(df: pd.DataFrame, cfg: dict, saida: str) -> dict:
+    """DIC/DBC com parcelas perdidas: modelo por mínimos quadrados, médias ajustadas, Tukey-Kramer ou Dunnett exato."""
+    from . import desbalanceado as db
+    from .diagnostico import diagnosticar_residuos
+    alfa = cfg.get("alfa", 0.05)
+    y, trat = cfg["resposta"], cfg["tratamento"]
+    bloco = cfg.get("bloco") if cfg["delineamento"].lower() == "dbc" else None
+    res = db.dbc_perdida(df, y, trat, bloco, alfa)
+    casas = cfg.get("casas", casas_sugeridas(res.dados[y]))
+    unidade = cfg.get("unidade", "")
+    rotulo = cfg.get("rotulo", y)
+    variavel = cfg.get("variavel") or _variavel(rotulo)
+    perfil = cfg.get("perfil", "tcc")
+    u = f" {unidade}" if unidade else ""
+    rot = [{trat: a, **({bloco: b} if bloco else {})}
+           for a, b in zip(res.dados[trat], res.dados[bloco] if bloco else res.dados[trat])]
+    diag = diagnosticar_residuos(res.residuos, res.ajustados, res.X, res.gl, grupos=res.dados[trat].to_numpy(),
+                                 alfa=alfa, rotulos=rot)
+    gr.grafico_diagnostico(diag, os.path.join(saida, "figuras", "diagnostico.png"))
+    gr.grafico_lineup(diag, os.path.join(saida, "figuras", "lineup.png"))
+    figuras = ["figuras/diagnostico.png", "figuras/lineup.png"]
+    tk = db.tukey_kramer(res, alfa)
+    ctrl = cfg.get("controle") if cfg.get("controle") in res.niveis else None
+    comp = db.dunnett_perdida(res, ctrl, alfa)[0] if ctrl else tk
+    gr.grafico_medias_ajustadas(db.como_medias_ajustadas(res, tk), res.dados, trat, y, rotulo,
+                                os.path.join(saida, "figuras", "medias_ajustadas.png"), alfa)
+    figuras.append("figuras/medias_ajustadas.png")
+    frases, secoes, incs = [], [], []
+    if ctrl:
+        ref = float(res.medias[res.niveis.index(ctrl)])
+        for p in comp.pares:
+            frases.append(rl.frase_diferenca(p.a, p.b, p.diferenca, p.li, p.ls, ref, unidade, p.p, casas,
+                                             variavel=variavel))
+        incs = db.incremento_perdida(res, ctrl, alfa)
+        gr.grafico_incremento({trat: incs}, ctrl, rotulo, os.path.join(saida, "figuras", "incremento.png"), alfa,
+                              nota=f"Barras: IC{int(100 * (1 - alfa))}% simultâneo (Fieller sobre médias ajustadas, "
+                                   "crítico de Dunnett para as correlações reais). Barras claras: não distinguível "
+                                   "do controle.")
+        figuras.append("figuras/incremento.png")
+    elif tk.pares:
+        i_max, i_min = int(np.argmax(res.medias)), int(np.argmin(res.medias))
+        par = next(p for p in tk.pares if {p.a, p.b} == {res.niveis[i_max], res.niveis[i_min]})
+        s_ = 1 if par.a == res.niveis[i_max] else -1
+        frases.append(rl.frase_diferenca(res.niveis[i_max], res.niveis[i_min], s_ * par.diferenca,
+                                         min(s_ * par.li, s_ * par.ls), max(s_ * par.li, s_ * par.ls),
+                                         float(res.medias[i_min]), unidade, par.p, casas, "", variavel=variavel))
+    linhas_m = [[v, str(res.n[v]), f"{fmt(res.medias[i], casas)} ± {fmt(res.ep[i], casas)} {tk.letras[v]}",
+                 fmt(res.medias_brutas[i], casas)] for i, v in enumerate(res.niveis)]
+    secoes.append("### Médias ajustadas (Tukey-Kramer)\n\n" + tabela_markdown(
+        linhas_m, [trat, "n observado", f"Média ajustada ± EP{u}", f"Média bruta{u}"]) +
+        f"\n\n*Médias ajustadas para blocos (média das predições do modelo sobre os blocos, como no emmeans), com EP "
+        f"de {res.gl} GL do resíduo. Letras iguais: diferença não detectada pelo Tukey-Kramer (α = {fmt(alfa, 2)}), "
+        "que usa o erro-padrão de cada par.*\n\n![Médias ajustadas](figuras/medias_ajustadas.png)")
+    if ctrl:
+        def sinal(v):
+            return ("+" if v > 0 else "−" if v < 0 else "") + fmt(abs(v), 1) + "%"
+        li = [[i.nivel, sinal(i.pct), f"{sinal(i.li)} a {sinal(i.ls)}" if i.limitado else "ilimitado", fmt_p(i.p)]
+              for i in incs]
+        secoes.append(f"### Incremento em relação a {ctrl}\n\n" + tabela_markdown(
+            li, [trat, "Variação", f"IC{int(100 * (1 - alfa))}% simultâneo", "p (Dunnett)"]) +
+            "\n\n![Incremento](figuras/incremento.png)")
+    tab = [[x["fonte"], fmt(x["gl"], 0), fmt(x["sq"], casas), fmt(x["qm"], casas) if x["qm"] is not None else "",
+            fmt(x["f"], 2) if x["f"] is not None else "", fmt_p(x["p"]) if x["p"] is not None else ""]
+           for x in res.linhas]
+    falt = ", ".join(f"{v}: {res.n[v]}" for v in res.niveis)
+    md = [f"# Análise de {rotulo}", "", f"*Gerado pelo agrostat {__version__} · perfil: {perfil}*", "",
+          "## Resumo", ""] + [f"- {f}" for f in frases] + ["",
+          "## Delineamento e modelo", "",
+          f"{res.delineamento}: {len(res.niveis)} tratamentos{', ' + str(len(ordem_niveis(res.dados[bloco]))) + ' blocos' if bloco else ''}; "
+          f"{len(res.dados)} unidades observadas e {res.perdidas} parcelas perdidas. Unidades por tratamento: {falt}. "
+          f"Média geral = {fmt(res.media_geral, casas)}{u}; CV = {fmt(res.cv, 1)}%.", "",
+          tabela_markdown(tab, ["Fonte de variação", "GL", "SQ (tipo II)", "QM", "F", "p"]), "",
+          "*Com parcelas perdidas, a SQ de cada efeito é ajustada para os demais (tipo II).*", ""]
+    md += [f"- ⚠ {a}" for a in res.alertas]
+    md += [""] + secao_diagnostico(diag, perfil) + ["## Resultados", ""]
+    for sec in secoes:
+        md += [sec, ""]
+    md += ["## Texto para métodos", "",
+           f"Os dados de {variavel} foram analisados em {'blocos casualizados' if bloco else 'delineamento inteiramente casualizado'} "
+           f"com parcelas perdidas ({res.perdidas}), por mínimos quadrados, com somas de quadrados do tipo II. "
+           f"{rl.DIAGNOSTICO_METODOS}. As médias ajustadas foram comparadas pelo teste de "
+           + (f"Dunnett com o controle {ctrl}, com valores críticos da distribuição t multivariada para as "
+              "correlações observadas entre os contrastes" if ctrl else "Tukey-Kramer")
+           + f" (α = {fmt(alfa, 2)}). As análises foram realizadas com {_software()}.", ""]
+    md += anexo_lineup(diag)
+    md += ["## Reprodutibilidade", "", _software() + "."]
+    with open(os.path.join(saida, "relatorio.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(md))
+    with open(os.path.join(saida, "config.json"), "w", encoding="utf-8") as fh:
+        json.dump(cfg, fh, ensure_ascii=False, indent=2)
+    with open(os.path.join(saida, "analise_r.R"), "w", encoding="utf-8") as fh:
+        fh.write(gerar_script_r(os.path.basename(cfg["dados"]), y, [trat], "dbc" if bloco else "dic", bloco=bloco))
+    out = {"versao": __version__, "delineamento": res.delineamento, "resposta": y, "perdidas": res.perdidas,
+           "excluidos": res.excluidos, "n": res.n, "anova": res.linhas, "qm_res": res.qm, "gl_res": res.gl,
+           "cv": res.cv, "medias": {"niveis": res.niveis, "ajustadas": res.medias.tolist(), "ep": res.ep.tolist(),
+                                    "brutas": res.medias_brutas.tolist(), "letras_tukey_kramer": tk.letras},
+           "comparacao": _json(comp), "incremento": [_json(i) for i in incs], "diagnostico": diag_json(diag),
+           "frases": frases, "figuras": figuras, "alertas": res.alertas}
     with open(os.path.join(saida, "resultados.json"), "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2, default=lambda o: None)
     return out
